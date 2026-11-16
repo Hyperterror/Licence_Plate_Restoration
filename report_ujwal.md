@@ -97,8 +97,9 @@ There were no deviations from the pre-registration.
 
 **Selected: (c) `combined`** (lowest tuning ECE). It is `line_conf` from Phase 6 on.
 
-On the test split, (b) is slightly better than (c), by 0.007. The pre-registered rule picks on
-tuning data, so (c) stands. The two are close and the ranking is not stable across splits.
+**On test, (b) edged (c)** (ECE 0.082 against 0.089). We kept (c), as the pre-registration
+requires the choice to be made on tuning data. The two are close and swap order between splits, so
+neither is clearly better calibrated overall.
 
 ### Test split, per source × factor (ECE)
 
@@ -125,26 +126,33 @@ tuning data, so (c) stands. The two are close and the ranking is not stable acro
   - Synthetic: P(exact | ≥ 70) is 0.83, and 98.9% of correct reads get ≥ 70.
   - CCPD: P(exact | ≥ 70) is only 0.37, and 44.6% of correct reads get ≥ 70. CCPD wrong reads of
     the right length are often confident.
-- **(c) is bimodal.** Every value is either 0 or ≥ 80; the 0.8–0.9 bin is over-confident (accuracy
+- **(c) is effectively binary.** Every value is either 0 or ≥ 80. In practice it says either
+  "Tesseract flagged this read" (word confidence 0, or wrong length) or "Tesseract raised no flag".
+  A **silent** failure therefore means **a wrong read with no warning from Tesseract**. The 0.8–0.9
+  bin is over-confident (accuracy
   0.215 at mean confidence 0.879), the 0.9–1.0 bin has accuracy 0.771 at mean confidence 0.969, and 4.0% of the 4596 reads scored 0 are in fact exact.
 
-### Outcomes on test (all 5880 reads, `combined`)
+### Outcomes on test (`combined`, τ = 70), reported per source
 
-| τ | Correct | Honest | Silent |
-|---|---|---|---|
-| 50 | 1071 | 4414 | 395 |
-| 70 (primary) | 1071 | 4414 | 395 |
-| 85 | 1071 | 4414 | 395 |
+τ = 70 is the primary threshold. The τ ∈ {50, 70, 85} sensitivity table is flat, because
+`combined` has no values between 0 and 80, so no threshold in that range moves a single read.
 
-The τ sensitivity table is flat. Because `combined` has no values between 0 and 80, no threshold in
-{50, 70, 85} moves any read; this is a property of the chosen measure, not a bug. At τ = 70, silent
-failures are:
+| Source | Factor | Reads | Correct | Honest | Silent |
+|---|---|---|---|---|---|
+| synthetic | ×1 | 1680 | 375 | 1223 | 82 (4.9%) |
+| synthetic | ×2 | 1680 | 382 | 1221 | 77 (4.6%) |
+| ccpd_base | ×1 | 1120 | 156 | 857 | 107 (9.6%) |
+| ccpd_base | ×2 | 1120 | 155 | 842 | 123 (11.0%) |
+| ccpd_blur | ×1 | 140 | 0 | 139 | 1 |
+| ccpd_blur | ×2 | 140 | 3 | 132 | 5 |
 
-| Source | ×1 | ×2 |
-|---|---|---|
-| synthetic | 82 / 1680 | 77 / 1680 |
-| ccpd_base | 107 / 1120 | 123 / 1120 |
-| ccpd_blur | 1 / 140 | 5 / 140 |
+**How Q3 is reported from here on:**
+
+- Per source, never pooled.
+- **CCPD is over-confident even unrestored.** Of its confident reads, only 37% are exact. So for
+  CCPD, every method's silent rate is reported as a **change against this unrestored baseline**,
+  not as an absolute number.
+- The **main Q3 conclusions come from the synthetic plates.**
 
 ### Caveat (as pre-registered)
 
