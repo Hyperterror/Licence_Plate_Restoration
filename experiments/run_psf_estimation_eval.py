@@ -18,6 +18,16 @@ pure defocus (L=0, R>0; angle undefined, not scored), none (L=0, R=0).
 ``ccpd_blur`` rows are reported separately: their true blur includes an
 unknown real camera blur, so the CSV parameters are not the full truth.
 
+The estimator *always* returns a motion PSF, including on ``none`` and
+``pure_defocus`` plates, where there is no motion to find.  Those groups are
+reported on their own (the spurious smear it invents), never averaged into
+the motion groups.
+
+Tuning / test split (``experiments/splits.py``): the confidence measure is
+chosen among four candidates by mean AUC on the **tuning** plates only, and
+its AUC is reported on the **test** plates.  All summary tables and figures
+are computed on the test plates.
+
 Usage::
 
     python -m experiments.run_psf_estimation_eval [--limit N] [--workers W]
@@ -36,6 +46,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from experiments.splits import load_splits
 from license_plate_restoration.psf_estimation import angle_error, estimate_motion_psf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +57,10 @@ GROUP_ORDER = ("pure_motion", "mixed", "pure_defocus", "none")
 ANGLE_BINS = ("near-horizontal", "diagonal", "near-vertical")
 SERIES_COLOURS = ("#2a78d6", "#eb6834", "#1baf7a")   # validated categorical slots 1-3
 INK, INK_MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
+
+# Candidate confidence measures (all computed from the same estimate).
+CONFIDENCE_CANDIDATES = ("peak_z", "peak_ratio", "dip_depth", "dip_rel")
+AUC_CELLS = (("pure_motion", 1), ("pure_motion", 2), ("mixed", 1), ("mixed", 2))
 
 _ARCHIVE = None
 
@@ -80,10 +95,16 @@ def _estimate_row(row: dict) -> dict:
     start = time.perf_counter()
     est = estimate_motion_psf(image)
     runtime = (time.perf_counter() - start) * 1000.0
+    scores, prof = est.angle_scores, est.length_profile
+    tail_roughness = float(np.abs(np.diff(prof[3:])).mean())
     return {"key": row["key"], "est_half_length": est.half_length,
             "est_smear_px": est.smear_length, "est_dip_lag": est.dip_lag,
             "est_angle": est.angle, "confidence": est.confidence,
+            # candidates; peak_z is what estimate_motion_psf reports
+            "peak_z": est.confidence,
+            "peak_ratio": float(scores.max() / np.median(scores)),
             "dip_depth": est.dip_depth,
+            "dip_rel": est.dip_depth / (tail_roughness + 1e-12),
             "runtime_ms": runtime}
 
 
@@ -94,6 +115,9 @@ def evaluate(log: pd.DataFrame, workers: int) -> pd.DataFrame:
     res = log.merge(pd.DataFrame(estimates), on="key")
 
     res["source"] = res["plate_id"].str.rsplit("_", n=1).str[0]
+    res = res.merge(load_splits()[["plate_id", "split"]], on="plate_id", how="left")
+    if res["split"].isna().any():
+        raise ValueError("plates missing from splits.csv")
     res["group"] = [blur_group(l, r) for l, r in zip(res.blur_length, res.defocus_radius)]
     res["angle_bin"] = res["angle"].map(angle_bin)
     f = res["downsample_factor"].astype(float)
@@ -116,6 +140,7 @@ def evaluate(log: pd.DataFrame, workers: int) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 def _summ(d: pd.DataFrame) -> pd.Series:
     out = {"rows": len(d), "plates": d["plate_id"].nunique(),
+           "median_est_smear_px": d["est_smear_px"].median(),
            "median_abs_smear_err_px": d["abs_smear_err_px"].median(),
            "mean_abs_smear_err_px": d["abs_smear_err_px"].mean(),
            "length_ok_rate": d["length_ok"].mean()}
@@ -147,6 +172,27 @@ def summarise(res: pd.DataFrame) -> dict[str, pd.DataFrame]:
             _summ, include_groups=False),
     }
     return tables
+
+
+def select_confidence(res: pd.DataFrame) -> tuple[str, pd.DataFrame]:
+    """Pick the candidate with the best mean AUC over AUC_CELLS on the tuning split.
+
+    Returns the winner and the AUC of every candidate on both splits.
+    """
+    main = res[res.source != "ccpd_blur"]
+    rows = []
+    for split in ("tune", "test"):
+        for group, factor in AUC_CELLS:
+            d = main[(main.split == split) & (main.group == group)
+                     & (main.downsample_factor == factor)]
+            for cand in CONFIDENCE_CANDIDATES:
+                rows.append({"split": split, "group": group, "factor": factor,
+                             "candidate": cand, "auc": confidence_auc(d, cand),
+                             "n_success": int((d.success == 1).sum()),
+                             "n_failure": int((d.success == 0).sum())})
+    table = pd.DataFrame(rows)
+    tune_mean = table[table.split == "tune"].groupby("candidate")["auc"].mean()
+    return str(tune_mean.idxmax()), table
 
 
 def confidence_auc(d: pd.DataFrame, column: str = "confidence") -> float:
@@ -294,22 +340,26 @@ def main() -> None:
 
     pd.set_option("display.width", 200)
     pd.set_option("display.float_format", lambda v: f"{v:.3f}")
-    for name, table in summarise(res).items():
+    test = res[res.split == "test"]
+    print(f"\nTables below are on the TEST split ({test.plate_id.nunique()} plates).")
+    for name, table in summarise(test).items():
         table.to_csv(OUT / f"summary_{name}.csv")
         print(f"\n== {name} ==\n{table}")
+    allp = summarise(res)["by_group_factor"]
+    allp.to_csv(OUT / "summary_by_group_factor_allplates.csv")
+    print(f"\n== by_group_factor, all plates (reference only) ==\n{allp}")
 
-    pm = res[(res.group == "pure_motion") & (res.source != "ccpd_blur")]
-    mixed = res[(res.group == "mixed") & (res.source != "ccpd_blur")]
-    print()
-    for col in ("confidence", "dip_depth"):
-        for factor in (1, 2):
-            p = pm[pm.downsample_factor == factor]
-            m = mixed[mixed.downsample_factor == factor]
-            print(f"{col} AUC (success vs failure), x{factor}: pure motion "
-                  f"{confidence_auc(p, col):.3f}, mixed {confidence_auc(m, col):.3f}")
+    winner, auc_table = select_confidence(res)
+    auc_table.to_csv(OUT / "confidence_selection.csv", index=False)
+    wide = auc_table.pivot_table(index="candidate", columns=["split", "group", "factor"],
+                                 values="auc")
+    print(f"\n== confidence AUC (success vs failure) ==\n{wide}")
+    print(f"selected on tune split: {winner} "
+          f"(mean tune AUC {wide.loc[winner, 'tune'].mean():.3f}, "
+          f"mean test AUC {wide.loc[winner, 'test'].mean():.3f})")
 
-    for p in plot_error_vs_bsnr(res, figdir) + [plot_success_by_group(res, figdir),
-                                                 plot_error_vs_smear(res, figdir)]:
+    for p in plot_error_vs_bsnr(test, figdir) + [plot_success_by_group(test, figdir),
+                                                  plot_error_vs_smear(test, figdir)]:
         print(f"wrote {p.relative_to(ROOT)}")
 
 
