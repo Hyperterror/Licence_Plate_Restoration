@@ -78,3 +78,75 @@ reads succeed. Phase 6 will report the chosen measure's ECE on restored plates a
 - **RL iterations.** k ∈ {1, 3, 5, 10, 20, 30, 50, 100}, each run separately: chaining through
   `initial_estimate` does not reproduce the default `clip_intermediate=False` run (see the OCR
   README). Switch to `snapshots=` if Ashish adds it.
+
+---
+
+## Q3 result: confidence choice (Phase 5, after the pre-registration above)
+
+Script: `experiments/run_confidence_selection.py`. It reads all 8400 degraded images, without
+restoration, with the frozen OCR and the format rule. Selection used the 2520 tuning reads only.
+There were no deviations from the pre-registration.
+
+### Selection (tuning split, pooled ECE)
+
+| Candidate | Tune ECE | Test ECE |
+|---|---|---|
+| (a) `char_min` | 0.434 | 0.427 |
+| (b) `word_min` | 0.100 | **0.082** |
+| (c) `combined` | **0.094** | 0.089 |
+
+**Selected: (c) `combined`** (lowest tuning ECE). It is `line_conf` from Phase 6 on.
+
+On the test split, (b) is slightly better than (c), by 0.007. The pre-registered rule picks on
+tuning data, so (c) stands. The two are close and the ranking is not stable across splits.
+
+### Test split, per source × factor (ECE)
+
+| Source | Factor | (a) | (b) | (c) | Exact-match rate, no restoration |
+|---|---|---|---|---|---|
+| synthetic | ×1 | 0.306 | 0.054 | 0.043 | 22.3% |
+| synthetic | ×2 | 0.306 | 0.051 | 0.041 | 22.7% |
+| ccpd_base | ×1 | 0.603 | 0.151 | 0.160 | 13.9% |
+| ccpd_base | ×2 | 0.599 | 0.144 | 0.172 | 13.8% |
+| ccpd_blur | ×1 | 0.539 | 0.062 | 0.006 | 0.0% |
+| ccpd_blur | ×2 | 0.515 | 0.070 | 0.045 | 2.1% |
+
+### What the three measures do (test split)
+
+- **(a) `char_min` is over-confident and should not be used.** It gives ≥ 70 to 1875 of 3360
+  synthetic reads, of which only 40% are exact; on CCPD, only 12%. Tesseract's per-character
+  certainty stays high on blurred glyphs that it misreads.
+- **(b) `word_min` is accurate when it is high, but almost never high on CCPD.**
+  - P(exact | ≥ 70) is 0.95 on synthetic.
+  - On CCPD it reaches ≥ 70 on only 30 of 2520 reads, and on only 4.8% of the correct ones (the
+    province-glyph problem).
+  - Its low ECE comes largely from CCPD reads that are both wrong and scored 0.
+- **(c) `combined` works on both sources.**
+  - Synthetic: P(exact | ≥ 70) is 0.83, and 98.9% of correct reads get ≥ 70.
+  - CCPD: P(exact | ≥ 70) is only 0.37, and 44.6% of correct reads get ≥ 70. CCPD wrong reads of
+    the right length are often confident.
+- **(c) is bimodal.** Every value is either 0 or ≥ 80; the 0.8–0.9 bin is over-confident (accuracy
+  0.215 at mean confidence 0.879), the 0.9–1.0 bin has accuracy 0.771 at mean confidence 0.969, and 4.0% of the 4596 reads scored 0 are in fact exact.
+
+### Outcomes on test (all 5880 reads, `combined`)
+
+| τ | Correct | Honest | Silent |
+|---|---|---|---|
+| 50 | 1071 | 4414 | 395 |
+| 70 (primary) | 1071 | 4414 | 395 |
+| 85 | 1071 | 4414 | 395 |
+
+The τ sensitivity table is flat. Because `combined` has no values between 0 and 80, no threshold in
+{50, 70, 85} moves any read; this is a property of the chosen measure, not a bug. At τ = 70, silent
+failures are:
+
+| Source | ×1 | ×2 |
+|---|---|---|
+| synthetic | 82 / 1680 | 77 / 1680 |
+| ccpd_base | 107 / 1120 | 123 / 1120 |
+| ccpd_blur | 1 / 140 | 5 / 140 |
+
+### Caveat (as pre-registered)
+
+These are unrestored reads, so 82% of them fail. Phase 6 will report the ECE of `combined` on
+restored plates without re-selecting.
