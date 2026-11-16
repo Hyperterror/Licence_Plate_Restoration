@@ -1,0 +1,95 @@
+sweeping synthetic on 180 tuning plates
+  synthetic after pass 1: objective 1.0000 exact 1.0000  target_height=64,border=10,crop=True,inset=0,stretch=False,binarize=False,morphology=None,psm=7
+  synthetic after pass 2: objective 1.0000 exact 1.0000  target_height=64,border=10,crop=True,inset=0,stretch=False,binarize=False,morphology=None,psm=7
+sweeping ccpd_base on 120 tuning plates
+  ccpd_base after pass 1: objective 0.9090 exact 0.6667  target_height=100,border=5,crop=True,inset=6,stretch=False,binarize=False,morphology=None,psm=13
+  ccpd_base after pass 2: objective 0.9125 exact 0.6708  target_height=80,border=5,crop=True,inset=6,stretch=True,binarize=False,morphology=None,psm=13
+done in 132 s
+       source                       step  char_acc_x1  char_acc_x2  exact_x1  exact_x2  objective
+0   synthetic                    default       1.0000       1.0000    1.0000    1.0000     1.0000
+1   synthetic              pass1:inset=2       1.0000       1.0000    1.0000    1.0000     1.0000
+2   synthetic              pass1:inset=4       1.0000       1.0000    1.0000    1.0000     1.0000
+3   synthetic              pass1:inset=6       1.0000       1.0000    1.0000    1.0000     1.0000
+4   synthetic   pass1:target_height=None       1.0000       1.0000    1.0000    1.0000     1.0000
+5   synthetic     pass1:target_height=32       0.9994       1.0000    0.9944    1.0000     0.9997
+6   synthetic     pass1:target_height=48       1.0000       1.0000    1.0000    1.0000     1.0000
+7   synthetic     pass1:target_height=80       1.0000       1.0000    1.0000    1.0000     1.0000
+8   synthetic    pass1:target_height=100       1.0000       1.0000    1.0000    1.0000     1.0000
+9   synthetic             pass1:border=0       1.0000       1.0000    1.0000    1.0000     1.0000
+10  synthetic             pass1:border=5       1.0000       1.0000    1.0000    1.0000     1.0000
+11  synthetic            pass1:border=20       1.0000       1.0000    1.0000    1.0000     1.0000
+12  synthetic         pass1:stretch=True       1.0000       1.0000    1.0000    1.0000     1.0000
+13  synthetic        pass1:binary=binary       1.0000       0.9989    1.0000    0.9889     0.9994
+14  synthetic   pass1:binary=binary+open       1.0000       0.8344    1.0000    0.2389     0.9172
+15  synthetic  pass1:binary=binary+close       1.0000       0.9733    1.0000    0.7722     0.9867
+16  synthetic               pass1:psm=13       0.9944       0.9956    0.9500    0.9611     0.9950
+17  ccpd_base                    default       0.5542       0.6111    0.3083    0.3083     0.5826
+18  ccpd_base              pass1:inset=2       0.5361       0.6306    0.3833    0.3417     0.5833
+19  ccpd_base              pass1:inset=4       0.6500       0.7222    0.4250    0.4750     0.6861
+20  ccpd_base              pass1:inset=6       0.6569       0.8083    0.4583    0.5417     0.7326
+21  ccpd_base   pass1:target_height=None       0.6569       0.6861    0.4583    0.2667     0.6715
+22  ccpd_base     pass1:target_height=32       0.6903       0.6861    0.3083    0.2667     0.6882
+23  ccpd_base     pass1:target_height=48       0.7028       0.7764    0.4333    0.4583     0.7396
+24  ccpd_base     pass1:target_height=80       0.6833       0.8319    0.4917    0.6083     0.7576
+25  ccpd_base    pass1:target_height=100       0.7528       0.8361    0.5250    0.5833     0.7944
+26  ccpd_base             pass1:border=0       0.7625       0.7861    0.4750    0.4917     0.7743
+27  ccpd_base             pass1:border=5       0.7986       0.8319    0.6333    0.6167     0.8153
+28  ccpd_base            pass1:border=20       0.6431       0.7403    0.4000    0.4750     0.6917
+29  ccpd_base         pass1:stretch=True       0.7583       0.8208    0.5583    0.6167     0.7896
+30  ccpd_base        pass1:binary=binary       0.7569       0.7542    0.5583    0.5083     0.7556
+31  ccpd_base   pass1:binary=binary+open       0.7903       0.4736    0.5167    0.1083     0.6319
+32  ccpd_base  pass1:binary=binary+close       0.8042       0.7042    0.5667    0.3333     0.7542
+33  ccpd_base               pass1:psm=13       0.9083       0.9097    0.6667    0.6667     0.9090
+34  ccpd_base              pass2:inset=0       0.8569       0.8681    0.5250    0.5250     0.8625
+35  ccpd_base              pass2:inset=2       0.8917       0.8903    0.5667    0.5750     0.8910
+36  ccpd_base              pass2:inset=4       0.9069       0.9069    0.6417    0.6250     0.9069
+37  ccpd_base   pass2:target_height=None       0.8958       0.8347    0.6167    0.4583     0.8653
+38  ccpd_base     pass2:target_height=32       0.8333       0.8347    0.4500    0.4583     0.8340
+39  ccpd_base     pass2:target_height=48       0.8875       0.8917    0.6083    0.5917     0.8896
+40  ccpd_base     pass2:target_height=64       0.8958       0.9014    0.6167    0.6250     0.8986
+41  ccpd_base     pass2:target_height=80       0.8986       0.9236    0.6417    0.7083     0.9111
+42  ccpd_base             pass2:border=0       0.8708       0.8583    0.5500    0.5333     0.8646
+43  ccpd_base            pass2:border=10       0.8681       0.8819    0.5250    0.5917     0.8750
+44  ccpd_base            pass2:border=20       0.7736       0.7611    0.3333    0.3333     0.7674
+45  ccpd_base         pass2:stretch=True       0.9028       0.9222    0.6333    0.7083     0.9125
+46  ccpd_base        pass2:binary=binary       0.9000       0.8639    0.6167    0.5250     0.8819
+47  ccpd_base   pass2:binary=binary+open       0.8611       0.4875    0.5917    0.1417     0.6743
+48  ccpd_base  pass2:binary=binary+close       0.8917       0.7931    0.6000    0.3833     0.8424
+49  ccpd_base                pass2:psm=7       0.7542       0.8361    0.5500    0.6333     0.7951
+
+chosen: {
+ "synthetic": {
+  "target_height": 64,
+  "border": 10,
+  "crop": true,
+  "inset": 0,
+  "stretch": false,
+  "binarize": false,
+  "morphology": null,
+  "psm": 7
+ },
+ "ccpd_base": {
+  "target_height": 80,
+  "border": 5,
+  "crop": true,
+  "inset": 6,
+  "stretch": true,
+  "binarize": false,
+  "morphology": null,
+  "psm": 13
+ }
+}
+
+== TEST split (tune rows marked) ==
+                                    plates  ...  short_reads
+variant           source    factor          ...             
+selected          ccpd_base 1          280  ...           11
+                            2          280  ...            7
+                  synthetic 1          420  ...            0
+                            2          420  ...            0
+selected, no crop synthetic 1          420  ...            0
+                            2          420  ...            0
+selected (tune)   synthetic 1          180  ...            0
+                            2          180  ...            0
+
+[8 rows x 6 columns]
