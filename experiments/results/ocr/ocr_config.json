@@ -1,0 +1,22 @@
+{
+  "synthetic": {
+    "target_height": 64,
+    "border": 10,
+    "crop": true,
+    "inset": 0,
+    "stretch": false,
+    "binarize": false,
+    "morphology": null,
+    "psm": 7
+  },
+  "ccpd_base": {
+    "target_height": 80,
+    "border": 5,
+    "crop": true,
+    "inset": 6,
+    "stretch": true,
+    "binarize": false,
+    "morphology": null,
+    "psm": 13
+  }
+}
