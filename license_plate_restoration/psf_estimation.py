@@ -21,6 +21,14 @@ kernel is a trapezoid whose flat part is ``2 * length`` px wide, so the
 cepstral dip lands at ``2 * length`` and the reported smear is
 ``2 * length + 1`` px.
 
+Limitation -- it always answers "motion".  The estimator has no notion of
+"no blur" or "defocus": it returns the strongest stripe direction and the
+deepest cepstral dip in the search range whatever the image.  On the test
+plates it invents a median 18 px smear on unblurred plates and 17 px on
+pure-defocus plates (factor 1), with confidence (median 1.8-2.0 over all
+such plates) inside the range of genuine motion estimates.  Callers that may see non-motion
+blur must not trust the kernel without a separate blur-type decision.
+
 Only NumPy (FFT) and the whitelisted OpenCV rotation
 (``getRotationMatrix2D`` + ``warpAffine``) are used.
 """
@@ -62,9 +70,12 @@ class PSFEstimate:
         Strength of the stripe signature: z-score of the best angle's
         projection variance against all tested angles,
         ``(max - mean) / std`` of ``angle_scores``.  A sharp, isolated peak
-        means clear parallel stripes.  (On the 8400-image grid this ranked
-        successes above failures with AUC 0.83-0.95; the cepstral dip depth
-        did no better than chance, 0.44-0.58 -- see report_ujwal.md.)
+        means clear parallel stripes.  Chosen among four candidates on the
+        tuning plates only (experiments/splits.py); on the held-out test
+        plates it ranks successes above failures with AUC 0.94 / 0.89 (pure
+        motion x1 / x2) and 0.84 / 0.85 (mixed); the cepstral dip depth is
+        near chance (0.44-0.60).  It ranks motion estimates against each
+        other; it is **not** a blur / no-blur detector (see below).
     dip_depth:
         Local depth of the cepstral dip: mean of the profile 2..4 lags either
         side of the dip, minus the dip value (cepstrum units).  Diagnostic.
