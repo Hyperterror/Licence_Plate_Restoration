@@ -1,0 +1,9 @@
+{
+  "selected": "combined",
+  "criterion": "lowest pooled ECE on tuning reads",
+  "tune_pooled_ece": {
+    "char_min": 0.43412503807142866,
+    "word_min": 0.099825396825397,
+    "combined": 0.09363487319444436
+  }
+}
