@@ -1,0 +1,38 @@
+read 8400 degraded images in 64 s
+
+== pooled ECE ==
+split       test   tune
+candidate              
+char_min  0.4273 0.4341
+combined  0.0886 0.0936
+word_min  0.0816 0.0998
+
+SELECTED on tune: combined
+
+== per source x factor ECE ==
+split                test                       tune                  
+candidate        char_min combined word_min char_min combined word_min
+source    factor                                                      
+ccpd_base 1        0.6033   0.1603   0.1512   0.6338   0.1534   0.1749
+          2        0.5987   0.1717   0.1435   0.6474   0.1744   0.1706
+ccpd_blur 1        0.5386   0.0062   0.0620   0.5890   0.0292   0.0638
+          2        0.5152   0.0454   0.0701   0.5151   0.0000   0.0502
+synthetic 1        0.3056   0.0430   0.0542   0.2707   0.0459   0.0572
+          2        0.3060   0.0414   0.0506   0.3052   0.0609   0.0610
+
+== exact-match rate (no restoration) ==
+split                         test   tune
+source    downsample_factor              
+ccpd_base 1                 0.1393 0.1000
+          2                 0.1384 0.0958
+ccpd_blur 1                 0.0000 0.0000
+          2                 0.0214 0.0000
+synthetic 1                 0.2232 0.2181
+          2                 0.2274 0.2167
+
+== TEST outcomes, all candidates, tau = 70 ==
+              n  correct  honest  silent
+candidate                               
+char_min   5880     1071    2119    2690
+combined   5880     1071    4414     395
+word_min   5880     1071    4758      51
