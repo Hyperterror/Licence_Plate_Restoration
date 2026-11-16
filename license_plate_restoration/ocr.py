@@ -122,7 +122,7 @@ DEFAULT_CONFIG = OCRConfig()
 # experiments/results/ocr/ocr_config.json.  Do not retune on test plates.
 SYNTHETIC_CONFIG = OCRConfig(target_height=64, border=10, crop=True, inset=0,
                              stretch=False, binarize=False, morphology=None, psm=7)
-CCPD_CONFIG = OCRConfig(target_height=80, border=5, crop=True, inset=6,
+CCPD_CONFIG = OCRConfig(target_height=100, border=5, crop=True, inset=6,
                         stretch=True, binarize=False, morphology=None, psm=13)
 
 
