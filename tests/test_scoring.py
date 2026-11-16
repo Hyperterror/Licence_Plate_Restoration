@@ -90,3 +90,132 @@ def test_alignment_exhaustive_small_cases_against_reference() -> None:
             for b in itertools.product("AB", repeat=m):
                 sa, sb = "".join(a), "".join(b)
                 assert align(sa, sb).distance == _reference_distance(sa, sb)
+
+
+# --------------------------------------------------------------------------- #
+# Phase 5: metrics, format rule, outcome, calibration, confusions, gap
+# --------------------------------------------------------------------------- #
+from license_plate_restoration.scoring import (  # noqa: E402
+    DEFAULT_TAU,
+    Alignment,
+    ccpd_format_rule,
+    cer,
+    classify_outcome,
+    confidence_candidates,
+    confusion_change,
+    confusion_counts,
+    exact_match,
+    expected_calibration_error,
+    expected_length,
+    gap_recovered,
+    levenshtein,
+    outcome_counts,
+)
+
+
+@pytest.mark.parametrize("truth, pred, dist, pairs", [
+    ("MH12", "MH12", 0, (("M", "M"), ("H", "H"), ("1", "1"), ("2", "2"))),      # identical
+    ("MH12", "MHX12", 1, (("M", "M"), ("H", "H"), ("", "X"), ("1", "1"), ("2", "2"))),  # insertion
+    ("MH12", "M12", 1, (("M", "M"), ("H", ""), ("1", "1"), ("2", "2"))),         # deletion
+    ("MH12", "MB12", 1, (("M", "M"), ("H", "B"), ("1", "1"), ("2", "2"))),       # substitution
+    ("MH12", "", 4, (("M", ""), ("H", ""), ("1", ""), ("2", ""))),               # empty read
+])
+def test_hand_written_edge_cases(truth, pred, dist, pairs) -> None:
+    assert levenshtein(truth, pred) == dist
+    assert align(truth, pred).pairs == pairs
+    assert cer(truth, pred) == pytest.approx(dist / len(truth))
+
+
+def test_cer_can_exceed_one_but_accuracy_is_floored() -> None:
+    assert cer("AB", "XYZW") == 2.0
+    assert character_accuracy("AB", "XYZW") == 0.0
+    assert exact_match("AB12", "AB12") and not exact_match("AB12", "AB1")
+
+
+def test_ccpd_format_rule() -> None:
+    assert ccpd_format_rule("AO1I3O") == "A01130"          # positions 2-6 only
+    assert ccpd_format_rule("OI0") == "O10"                # first char untouched
+    assert ccpd_format_rule("") == ""
+    assert scored_prediction("GA49O8I", "ccpd_base") == "A49081"
+    assert scored_prediction("GA49O8I", "ccpd_base", format_rule=False) == "A49O8I"
+    assert scored_prediction("MH O1", "synthetic") == "MHO1"   # synthetic: never applied
+    assert expected_length("ccpd_blur") == 6 and expected_length("synthetic") == 10
+
+
+@pytest.mark.parametrize("conf, tau, expected", [
+    (69.999, 70.0, "honest"), (70.0, 70.0, "silent"), (70.001, 70.0, "silent"),
+    (49.9, 50.0, "honest"), (50.0, 50.0, "silent"), (84.9, 85.0, "honest"), (85.0, 85.0, "silent"),
+    (0.0, 70.0, "honest"), (100.0, 70.0, "silent"),
+])
+def test_outcome_at_threshold_boundaries(conf: float, tau: float, expected: str) -> None:
+    assert classify_outcome("AB12", "AB13", conf, tau) == expected
+    assert classify_outcome("AB12", "AB12", conf, tau) == "correct"   # confidence irrelevant
+
+
+def test_outcome_default_tau_and_counts() -> None:
+    assert DEFAULT_TAU == 70.0
+    counts = outcome_counts(["A", "B", "C", "D"], ["A", "X", "Y", "D"], [10, 20, 90, 95])
+    assert counts == {"correct": 2, "honest": 1, "silent": 1}
+
+
+def test_ece_toy_example() -> None:
+    conf =[25, 25, 25, 25, 95, 95]          # two bins: 0.25 (4 reads) and 0.95 (2 reads)
+    hit = [1, 0, 0, 0, 1, 1]                 # bin accuracies 0.25 and 1.0
+    cal = expected_calibration_error(conf, hit)
+    # |0.25 - 0.25| * 4/6 + |1.0 - 0.95| * 2/6
+    assert cal.ece == pytest.approx(0.05 * 2 / 6)
+    assert cal.count.tolist() == [0, 0, 4, 0, 0, 0, 0, 0, 0, 2]
+    assert cal.accuracy[2] == pytest.approx(0.25) and cal.accuracy[9] == 1.0
+    assert cal.mean_confidence[9] == pytest.approx(0.95)
+    assert np.isnan(cal.accuracy[0]) and len(cal.bin_edges) == 11
+
+
+def test_ece_extremes_and_edges() -> None:
+    assert expected_calibration_error([100, 100], [1, 1]).ece == 0.0        # 1.0 in last bin
+    assert expected_calibration_error([100, 100], [0, 0]).ece == pytest.approx(1.0)
+    assert expected_calibration_error([0, 0, 0], [0, 0, 0]).ece == 0.0
+    cal = expected_calibration_error([10.0, 19.999, 20.0], [0, 0, 0])
+    assert cal.count[1] == 2 and cal.count[2] == 1                          # [0.1, 0.2) / [0.2, 0.3)
+    with pytest.raises(ValueError):
+        expected_calibration_error([101], [1])
+    with pytest.raises(ValueError):
+        expected_calibration_error([], [])
+
+
+def test_ece_matches_a_direct_loop() -> None:
+    rng = np.random.default_rng(3)
+    conf = rng.uniform(0, 100, 500)
+    hit = rng.random(500) < conf / 120
+    ece = 0.0
+    for b in range(10):
+        lo, hi = b / 10, (b + 1) / 10
+        sel = (conf / 100 >= lo) & ((conf / 100 < hi) if b < 9 else (conf / 100 <= hi))
+        if sel.any():
+            ece += sel.sum() / 500 * abs(hit[sel].mean() - (conf[sel] / 100).mean())
+    assert expected_calibration_error(conf, hit).ece == pytest.approx(ece)
+
+
+def test_preregistered_confidence_candidates() -> None:
+    c = confidence_candidates(char_min=88.0, word_min=91.0, scored_len=10, expected_len=10)
+    assert c == {"char_min": 88.0, "word_min": 91.0, "combined": 88.0}
+    assert confidence_candidates(88.0, 0.0, 10, 10)["combined"] == 0.0      # word conf 0
+    assert confidence_candidates(88.0, 91.0, 9, 10)["combined"] == 0.0      # wrong length
+    assert confidence_candidates(88.0, 91.0, 6, 6)["combined"] == 88.0
+
+
+def test_confusion_counts_and_change_against_clean() -> None:
+    clean = confusion_counts([align("A0", "AO"), align("A0", "A0")])        # 0->O half the time
+    method = confusion_counts([align("A0", "AO"), [("A", "4"), ("0", "O")]])
+    assert clean[("0", "O")] == 1 and clean[("0", "0")] == 1 and clean[("A", "A")] == 2
+    change = confusion_change(method, clean)
+    assert change[("0", "O")] == pytest.approx(1.0 - 0.5)                   # rate, not count
+    assert change[("A", "4")] == pytest.approx(0.5)
+    assert all(t != p for t, p in change)                                   # off-diagonal only
+    assert isinstance(align("A", "B"), Alignment)
+
+
+def test_gap_recovered() -> None:
+    assert gap_recovered(0.8, 0.4, 0.9) == pytest.approx(0.8)
+    assert gap_recovered(0.9, 0.4, 0.9) == pytest.approx(1.0)
+    assert gap_recovered(0.3, 0.4, 0.9) == pytest.approx(-0.2)
+    assert np.isnan(gap_recovered(0.5, 0.9, 0.9))
