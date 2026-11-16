@@ -18,8 +18,9 @@ Protocol
 * The chosen settings are then run once on the **test** plates.
 
 Scoring: synthetic, the whole normalised read vs ``AA00AA0000``; CCPD, the
-last 6 alphanumerics of the read vs the 6-character truth (agreed rule; reads
-shorter than 6 are counted).  Character accuracy is
+last 6 alphanumerics of the read vs the 6-character truth, with the fixed
+format rule O->0 / I->1 at positions 2-6 (agreed; the selection uses it, and
+the score without it is recorded alongside; reads shorter than 6 are counted).  Character accuracy is
 ``max(0, 1 - Levenshtein / len(truth))``; aligned pairs are saved.
 
 Usage::
@@ -44,7 +45,7 @@ import pandas as pd
 from experiments.splits import load_splits
 from license_plate_restoration.degradation import downsample
 from license_plate_restoration.ocr import DEFAULT_CONFIG, OCRConfig, read_line
-from license_plate_restoration.scoring import align, normalize_text, scored_prediction
+from license_plate_restoration.scoring import align, levenshtein, normalize_text, scored_prediction
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATES = ROOT / "license_plate_restoration" / "data" / "plates.npz"
@@ -93,13 +94,17 @@ def _read(task: tuple) -> dict:
     if factor > 1:
         img = downsample(img, factor)
     res = read_line(img, source, factor, config)
-    pred = scored_prediction(res.text, source)
+    pred = scored_prediction(res.text, source)                 # with the CCPD format rule
+    pred_norule = scored_prediction(res.text, source, format_rule=False)
     ali = align(truth, pred)
     return {"plate_id": plate_id, "source": source, "factor": factor, "truth": truth,
             "raw_text": res.raw_text, "pred": pred, "pred_full_len": len(res.text),
             "edit_distance": ali.distance,
             "char_acc": max(0.0, 1.0 - ali.distance / len(truth)),
             "exact": pred == truth, "confidence": res.confidence,
+            "pred_norule": pred_norule,
+            "char_acc_norule": max(0.0, 1.0 - levenshtein(truth, pred_norule) / len(truth)),
+            "exact_norule": pred_norule == truth,
             "word_confidence": res.word_confidence,
             "pairs": json.dumps(ali.pairs)}
 
@@ -149,7 +154,8 @@ def sweep(pool: Pool, plates: pd.DataFrame, source: str) -> tuple[OCRConfig, pd.
 def _summ(items: pd.DataFrame) -> pd.DataFrame:
     return items.groupby(["source", "factor"]).agg(
         plates=("plate_id", "nunique"), char_acc=("char_acc", "mean"),
-        exact=("exact", "mean"), median_conf=("confidence", "median"),
+        exact=("exact", "mean"), char_acc_norule=("char_acc_norule", "mean"),
+        exact_norule=("exact_norule", "mean"), median_conf=("confidence", "median"),
         median_word_conf=("word_confidence", "median"),
         short_reads=("pred_full_len", lambda s: int((s < 6).sum())))
 

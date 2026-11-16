@@ -10,7 +10,7 @@
     "psm": 7
   },
   "ccpd_base": {
-    "target_height": 80,
+    "target_height": 100,
     "border": 5,
     "crop": true,
     "inset": 6,
