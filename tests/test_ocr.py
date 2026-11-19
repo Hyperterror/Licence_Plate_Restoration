@@ -162,3 +162,12 @@ def test_frozen_configs_match_the_gate_selection() -> None:
     assert asdict(SYNTHETIC_CONFIG) == chosen["synthetic"]
     assert asdict(CCPD_CONFIG) == chosen["ccpd_base"]
     assert config_for("ccpd_blur") is CCPD_CONFIG and config_for("synthetic") is SYNTHETIC_CONFIG
+
+
+@needs_tesseract
+def test_character_mode_reads_a_whole_plate(plate: np.ndarray) -> None:
+    from license_plate_restoration.ocr import read_by_characters
+    res = read_by_characters(plate)
+    assert res.text == "MH12AB3456"
+    assert len(res.char_confidences) == len(res.text)
+    assert len(res.words) == 10                    # one read per segmented glyph
