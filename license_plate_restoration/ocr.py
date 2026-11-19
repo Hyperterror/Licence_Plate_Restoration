@@ -375,3 +375,31 @@ def read_character(crop: np.ndarray, pad: int = 6, target_height: int | None = 4
     image = pad_constant(image, pad, 1.0)
     prepared = np.round(np.clip(image, 0.0, 1.0) * 255.0).astype(np.uint8)
     return _result(_tesseract(prepared, psm=10), None, None)
+
+
+def read_by_characters(img: np.ndarray, factor: int = 1) -> OCRResult:
+    """Character mode: team binarise -> ``segment_characters`` -> one
+    ``read_character`` (``--psm 10``) per glyph, left to right.
+
+    Unlike :func:`read_line` this depends on step 5's segmentation, so
+    comparing the two separates segmentation errors from recognition errors.
+    ``char_confidences`` holds one confidence per character of ``text``;
+    ``confidence`` is their mean (the caller re-takes it over the scored
+    characters).  ``words`` holds each glyph's raw read.
+    """
+    from license_plate_restoration.binarizer import segment_characters
+
+    margin = -(-CCPD_INTERIOR // int(factor))     # grey margin at this resolution
+    crops = segment_characters(binarize(np.clip(np.asarray(img, dtype=np.float32), 0, 1),
+                                        margin=margin))
+    texts, chars, confs = [], [], []
+    for crop in crops:
+        res = read_character(crop)
+        texts.append(res.raw_text)
+        for c, conf in zip(res.text, res.char_confidences):
+            chars.append(c)
+            confs.append(conf)
+    return OCRResult(raw_text=" ".join(texts), text="".join(chars),
+                     confidence=float(np.mean(confs)) if confs else 0.0,
+                     char_confidences=tuple(confs), words=tuple(texts),
+                     word_confidences=())
