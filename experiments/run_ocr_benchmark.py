@@ -11,7 +11,7 @@ For every row of ``degraded.csv`` (one degraded image):
   wiener   K            Stage 8 oracle grid 1e-5..1e-1, plus the
                         deployable ``wiener_k_from_bsnr(bsnr)``
   cls      lambda       Stage 8 oracle grid 1e-5..1e-1
-  rl       iterations   1, 3, 5, 10, 20, 30, 50, 100 (each run separately)
+  rl       iterations   1, 3, 5, 10, 20, 30, 50, 100, 200 (each run separately)
   ======== ============ =================================================
 
   restore -> clip to [0, 1] -> interior PSNR / SSIM against the clean
@@ -22,6 +22,13 @@ For every row of ``degraded.csv`` (one degraded image):
 
 * the degraded image itself gets PSNR / SSIM only (its OCR is reused from
   ``degraded_reads.csv``).
+
+``--real-blur`` instead runs the **50 captured ccpd_blur plates as they are**
+(``plates.npz["blur_imgs"]``, no extra synthetic degradation): blind PSF
+only, no PSNR (no clean reference), and the unrestored image is OCR'd too.
+Its rows are labelled ``source = "ccpd_blur_real"`` and written to
+``results_real.csv``.  The grid's ``ccpd_blur`` rows (real + extra synthetic
+blur and noise) remain a secondary stress test.
 
 OCR is the line read only: the frozen OCR is greyscale (binarising lost
 accuracy at the gate), so there is no separate binarise step.
@@ -78,7 +85,7 @@ DEGRADED = ROOT / "license_plate_restoration" / "data" / "degraded"
 PLATES = ROOT / "license_plate_restoration" / "data" / "plates.npz"
 
 INVERSE_EPS = [1e-12, 1e-6, 1e-3, 1e-2, 1e-1]
-RL_ITERATIONS = [1, 3, 5, 10, 20, 30, 50, 100]
+RL_ITERATIONS = [1, 3, 5, 10, 20, 30, 50, 100, 200]   # 200: does RL just need more?
 GRIDS = {
     "inverse": ("eps", INVERSE_EPS),
     "wiener": ("K", list(ORACLE_SEARCH_GRIDS["wiener"])),
@@ -143,11 +150,12 @@ def _ocr_fields(image: np.ndarray, source: str, factor: int, truth: str) -> dict
 
 def process_row(row: dict) -> list[dict]:
     key, source, factor = row["key"], row["source"], int(row["downsample_factor"])
-    image = _ARCHIVE[f"{key}_img"]
-    truth = normalize_text(row["true_text"])
     idx = int(row["plate_id"].rsplit("_", 1)[1])
+    real = source == "ccpd_blur_real"
+    image = _CLEAN["ccpd_blur"][idx] if real else _ARCHIVE[f"{key}_img"]
+    truth = normalize_text(row["true_text"])
     reference = None
-    if source != "ccpd_blur":
+    if source not in ("ccpd_blur", "ccpd_blur_real"):
         reference = _CLEAN[source][idx]
         if factor > 1:
             reference = downsample(reference, factor)
@@ -166,22 +174,28 @@ def process_row(row: dict) -> list[dict]:
         return {"psnr": compute_interior_psnr(img, reference, margin),
                 "ssim": compute_interior_ssim(img, reference, margin)}
 
-    records = [{**base, "psf_mode": "none", "method": "degraded", "param_name": "",
-                "param_value": np.nan, "is_deployable": False, **metrics(image)}]
+    degraded = {**base, "psf_mode": "none", "method": "degraded", "param_name": "",
+                "param_value": np.nan, "is_deployable": False, **metrics(image)}
+    if real:                     # no degraded_reads.csv entry for the captured plates
+        degraded.update(_ocr_fields(image, source, factor, truth))
+    records = [degraded]
 
-    deploy = deployable_params(float(row["bsnr_db"]))
-    modes = {"blind": est.psf} if source == "ccpd_blur" else {
+    # real plates: no BSNR, so no Stage 8 deployable setting
+    deploy = {} if real else deployable_params(float(row["bsnr_db"]))
+    modes = {"blind": est.psf} if source.startswith("ccpd_blur") else {
         "oracle": _ARCHIVE[f"{key}_psf"], "blind": est.psf}
     for mode, psf in modes.items():
         for method, (pname, grid) in GRIDS.items():
             values = list(grid)
-            if method == "wiener":
+            if method == "wiener" and not real:
                 values.append(wiener_k_from_bsnr(float(row["bsnr_db"])))
             for i, value in enumerate(values):
                 rec = {**base, "psf_mode": mode, "method": method, "param_name": pname,
                        "param_value": float(value),
-                       "is_deployable": bool(np.isclose(value, deploy[method], rtol=1e-9, atol=0.0)
-                                             and (method != "wiener" or i == len(values) - 1))}
+                       "is_deployable": bool(
+                           not real
+                           and np.isclose(value, deploy[method], rtol=1e-9, atol=0.0)
+                           and (method != "wiener" or i == len(values) - 1))}
                 try:
                     start = time.perf_counter()
                     restored = _restore(method, image, psf, float(value))
@@ -193,6 +207,17 @@ def process_row(row: dict) -> list[dict]:
                     rec["error"] = f"{type(exc).__name__}: {exc}"
                 records.append(rec)
     return records
+
+
+def real_blur_rows(splits: pd.DataFrame) -> pd.DataFrame:
+    """The 50 captured ccpd_blur plates as benchmark rows (factor 1, no BSNR)."""
+    plates = np.load(PLATES)
+    rows = [{"key": f"ccpd_blur_{i:04d}_real", "plate_id": f"ccpd_blur_{i:04d}",
+             "source": "ccpd_blur_real", "blur_length": -1, "angle": np.nan,
+             "defocus_radius": -1, "bsnr_db": np.nan, "downsample_factor": 1,
+             "true_text": t} for i, t in enumerate(plates["blur_text"])]
+    df = pd.DataFrame(rows)
+    return df.merge(splits[["plate_id", "split"]], on="plate_id")
 
 
 def pick_pilot(splits: pd.DataFrame, n_test: int, seed: int = 0) -> list[str]:
@@ -218,13 +243,17 @@ def main() -> None:
                         help="N test plates (+ proportional tuning plates)")
     parser.add_argument("--limit", type=int, default=None, help="first N plates only")
     parser.add_argument("--workers", type=int, default=20)
+    parser.add_argument("--real-blur", action="store_true",
+                        help="the 50 captured ccpd_blur plates, unmodified")
     args = parser.parse_args()
     out = args.out if args.out.is_absolute() else ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
 
     splits = load_splits()
     log = pd.read_csv(DEGRADED / "degraded.csv").merge(splits, on="plate_id")
-    if args.pilot:
+    if args.real_blur:
+        log = real_blur_rows(splits)
+    elif args.pilot:
         keep = pick_pilot(splits, args.pilot)
         log = log[log.plate_id.isin(keep)]
         pd.Series(keep, name="plate_id").to_csv(out / "pilot_plates.csv", index=False)
@@ -232,7 +261,7 @@ def main() -> None:
         keep = log["plate_id"].drop_duplicates().iloc[:args.limit]
         log = log[log.plate_id.isin(keep)]
 
-    results = out / "results.csv"
+    results = out / ("results_real.csv" if args.real_blur else "results.csv")
     done: set[str] = set()
     if results.exists():
         done = set(pd.read_csv(results, usecols=["key"])["key"])
