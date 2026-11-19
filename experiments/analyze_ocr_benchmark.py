@@ -49,6 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OCR_DIR = ROOT / "experiments" / "results" / "ocr"
 BANDS = ([0, 2, 5, 10, 15, 21], ["3-5", "7-11", "13-21", "23-31", "33-43"])
 METHODS = ("inverse", "wiener", "cls", "rl")
+MIN_GAP = 0.05          # gap recovered is reported only when clean - degraded >= 5 points
 SELECTIONS = ("psnr_best", "acc_best", "deployable")
 OUTCOME_COLOURS = {"correct": "#2a78d6", "honest": "#1baf7a", "silent": "#eb6834"}
 MODE_COLOURS = {"oracle": "#2a78d6", "blind": "#eb6834"}
@@ -154,7 +155,9 @@ def apply_selection(res: pd.DataFrame, sel: pd.DataFrame) -> pd.DataFrame:
         pick = m[np.isclose(m.param_value, m[name], rtol=1e-9, atol=0.0)
                  & ~((m.method == "wiener") & m.is_deployable.astype(str).eq("True"))]
         out.append(pick.assign(selection=name))
-    out.append(m[m.is_deployable.astype(str) == "True"].assign(selection="deployable"))
+    # the deployable setting is fixed, so no selection fallback applies to it
+    out.append(m[m.is_deployable.astype(str) == "True"].assign(selection="deployable",
+                                                                fallback_level=np.nan))
     return pd.concat(out, ignore_index=True)
 
 
@@ -175,6 +178,7 @@ def summary_table(chosen: pd.DataFrame, base: pd.DataFrame, clean: pd.DataFrame)
     for k, d in test.groupby(keys + ["psf_mode", "method", "selection"]):
         row = dict(zip(keys + ["psf_mode", "method", "selection"], k))
         row["plates"] = d.plate_id.nunique()
+        row["fallback_max"] = d.fallback_level.max()      # >0: a cell used a fallback
         row.update(_ci_cols(d, "char_acc", "acc"))
         row.update(_ci_cols(d.assign(e=d.exact.astype(float)), "e", "exact"))
         if d.psnr.notna().any():
@@ -191,7 +195,10 @@ def summary_table(chosen: pd.DataFrame, base: pd.DataFrame, clean: pd.DataFrame)
                       & clean.plate_id.isin(d.plate_id)]
             row["clean_ceiling"] = c.char_acc.mean()
             gap = row["clean_ceiling"] - row["degraded_acc"]
-            row["gap_recovered"] = (row["acc"] - row["degraded_acc"]) / gap if abs(gap) > 1e-12 else np.nan
+            # undefined when unrestored is already at (or above) the ceiling:
+            # none / pure_defocus have clean - degraded ~ 0 and the ratio explodes
+            row["gap_recovered"] = ((row["acc"] - row["degraded_acc"]) / gap
+                                    if gap >= MIN_GAP else np.nan)
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -222,7 +229,8 @@ def psnr_tuning_loss(chosen: pd.DataFrame) -> pd.DataFrame:
         p = d[d.selection == "psnr_best"].groupby("plate_id").char_acc.mean()
         mean, lo, hi, n = paired_bootstrap_ci(a, p)
         rows.append(dict(zip(["source", "group", "downsample_factor", "psf_mode", "method"], k),
-                         acc_lost_by_psnr_tuning=mean, lo=lo, hi=hi, plates=n))
+                         acc_lost_by_psnr_tuning=mean, lo=lo, hi=hi, plates=n,
+                         fallback_max=d[d.selection != "deployable"].fallback_level.max()))
     return pd.DataFrame(rows)
 
 
@@ -237,7 +245,7 @@ def oracle_blind_gap(chosen: pd.DataFrame) -> pd.DataFrame:
         mean, lo, hi, n = paired_bootstrap_ci(o, b)
         rows.append(dict(zip(["source", "group", "downsample_factor", "bsnr_db", "method"], k),
                          oracle_acc=o.mean(), blind_acc=b.mean(), gap=mean, lo=lo, hi=hi,
-                         plates=n))
+                         plates=n, fallback_max=d.fallback_level.max()))
     return pd.DataFrame(rows)
 
 
@@ -427,6 +435,225 @@ def fig_e6_reliability(chosen: pd.DataFrame, base: pd.DataFrame, best_method: st
 
 
 # --------------------------------------------------------------------------- #
+# RL iterations, real blur, character mode, headlines
+# --------------------------------------------------------------------------- #
+def rl_vs_iterations(res: pd.DataFrame) -> pd.DataFrame:
+    """Test-split RL accuracy / PSNR against k, per source x mode x factor x band."""
+    d = res[(res.method == "rl") & (res.split == "test") & (res.selset == "motion")]
+    return (d.groupby(["source", "psf_mode", "downsample_factor", "band", "param_value"])
+            .agg(plates=("plate_id", "nunique"), acc=("char_acc", "mean"),
+                 exact=("exact", "mean"), psnr=("psnr", "mean"),
+                 silent_rate=("outcome_line", lambda s: (s == "silent").mean()))
+            .reset_index())
+
+
+def fig_rl_iterations(rl: pd.DataFrame, figdir: Path) -> Path:
+    plt = _plt()
+    blues = ("#b7d3f2", "#7fb0e6", "#4a8bd6", "#2a6bbf", "#173f80")   # light = short smear
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.4), sharey=True)
+    for ax, mode in zip(axes, ("oracle", "blind")):
+        d = rl[(rl.source == "synthetic") & (rl.downsample_factor == 1) & (rl.psf_mode == mode)]
+        for colour, band in zip(blues, BANDS[1]):
+            s = d[d.band == band].sort_values("param_value")
+            if len(s):
+                ax.plot(s.param_value, s.acc * 100, color=colour, linewidth=2, marker="o",
+                        markersize=4, label=f"smear {band} px")
+        ax.set_xscale("log")
+        ax.set_xlabel("RL iterations k", color=INK, fontsize=9)
+        ax.set_title(f"{mode} PSF", fontsize=9, color=INK)
+        ax.set_ylim(0, 102)
+        _style(ax)
+    axes[0].set_ylabel("character accuracy (%)", color=INK, fontsize=9)
+    axes[1].legend(frameon=False, fontsize=7)
+    fig.suptitle("RL accuracy vs iterations: synthetic, motion, x1 (test)", fontsize=10)
+    fig.tight_layout()
+    path = figdir / "rl_vs_iterations_synthetic_x1.png"
+    fig.savefig(path, dpi=140)
+    plt.close(fig)
+    return path
+
+
+def load_real(out: Path) -> pd.DataFrame | None:
+    path = out / "results_real.csv"
+    if not path.exists():
+        return None
+    real = pd.read_csv(path, keep_default_na=False, low_memory=False)
+    for col in ("char_acc", "line_conf", "param_value"):
+        real[col] = pd.to_numeric(real[col], errors="coerce")
+    real["exact"] = real["exact"].astype(str) == "True"
+    return real[real.error.astype(str) == ""].copy()
+
+
+def real_blur_tables(real: pd.DataFrame, res: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Captured ccpd_blur plates: transfer (ccpd_base tuning, blind, x1, pooled)
+    vs in-domain (ccpd_blur tuning plates) parameter choice."""
+    base = res[(res.source == "ccpd_base") & (res.split == "tune") & (res.psf_mode == "blind")
+               & (res.downsample_factor == 1) & (res.selset == "motion")
+               & (res.method != "degraded")
+               # the BSNR-dependent deployable K does not exist for real plates
+               & ~((res.method == "wiener") & res.is_deployable.astype(str).eq("True"))]
+    real_tune = real[(real.split == "tune") & (real.method != "degraded")]
+    choices = []
+    for method in METHODS:
+        b = _best(base[base.method == method])
+        r = real_tune[real_tune.method == method].groupby("param_value").char_acc.mean()
+        choices.append({"method": method, "transfer_acc_best": b.acc_best,
+                        "transfer_psnr_best": b.psnr_best,
+                        "indomain_acc_best": float(r.idxmax()),
+                        "transfer_tune_rows": b.tune_rows, "indomain_tune_plates":
+                        real_tune[real_tune.method == method].plate_id.nunique()})
+    choices = pd.DataFrame(choices)
+
+    rows = []
+    for subset, d in (("all 50", real), ("test 35", real[real.split == "test"])):
+        deg = d[d.method == "degraded"]
+        deg_acc = deg.groupby("plate_id").char_acc.mean()
+        deg_sil = deg.assign(s=deg.outcome_line == "silent").groupby("plate_id").s.mean()
+        m, lo, hi = bootstrap_ci(deg_acc)
+        rows.append({"subset": subset, "method": "no restoration", "selection": "",
+                     "param": np.nan, "plates": len(deg_acc), "acc": m, "acc_lo": lo,
+                     "acc_hi": hi, "exact": deg.exact.mean(),
+                     "silent_rate": deg_sil.mean()})
+        for c in choices.itertuples():
+            for name, value in (("transfer acc-best (ccpd_base)", c.transfer_acc_best),
+                                ("transfer PSNR-best (ccpd_base)", c.transfer_psnr_best),
+                                ("in-domain acc-best (ccpd_blur tune)", c.indomain_acc_best)):
+                x = d[(d.method == c.method)
+                      & np.isclose(d.param_value, value, rtol=1e-9, atol=0)]
+                if x.empty:
+                    raise ValueError(f"no real-blur rows for {c.method} = {value}")
+                acc = x.groupby("plate_id").char_acc.mean()
+                m, lo, hi = bootstrap_ci(acc)
+                dm, dlo, dhi, _ = paired_bootstrap_ci(acc, deg_acc)
+                sil = x.assign(s=x.outcome_line == "silent").groupby("plate_id").s.mean()
+                rows.append({"subset": subset, "method": c.method, "selection": name,
+                             "param": value, "plates": len(acc), "acc": m, "acc_lo": lo,
+                             "acc_hi": hi, "exact": x.exact.mean(),
+                             "vs_unrestored": dm, "vs_lo": dlo, "vs_hi": dhi,
+                             "silent_rate": sil.mean(),
+                             "silent_change_vs_unrestored": sil.mean() - deg_sil.mean(),
+                             "ece_c": expected_calibration_error(x.line_conf, x.exact).ece})
+            t = d[(d.method == c.method)
+                  & np.isclose(d.param_value, c.transfer_acc_best, rtol=1e-9, atol=0)]
+            i = d[(d.method == c.method)
+                  & np.isclose(d.param_value, c.indomain_acc_best, rtol=1e-9, atol=0)]
+            dm, dlo, dhi, n = paired_bootstrap_ci(i.groupby("plate_id").char_acc.mean(),
+                                                  t.groupby("plate_id").char_acc.mean())
+            rows.append({"subset": subset, "method": c.method,
+                         "selection": "transfer loss (in-domain minus transfer)",
+                         "plates": n, "acc": dm, "acc_lo": dlo, "acc_hi": dhi})
+    return choices, pd.DataFrame(rows)
+
+
+def merge_char(chosen: pd.DataFrame, out: Path) -> pd.DataFrame | None:
+    path = out / "char_results.csv"
+    if not path.exists():
+        return None
+    ch = pd.read_csv(path, keep_default_na=False, low_memory=False)
+    ch = ch[ch.error.astype(str) == ""].copy()
+    ch["exact_char"] = ch.exact_char.astype(str) == "True"
+    ch["char_acc_char"] = pd.to_numeric(ch.char_acc_char)
+    ch["n_segments"] = pd.to_numeric(ch.n_segments)
+    ch["downsample_factor"] = pd.to_numeric(ch.downsample_factor)
+    return ch
+
+
+def _task_id(df: pd.DataFrame) -> pd.Series:
+    return (df.key + "|" + df.psf_mode + "|" + df.method + "|"
+            + df.param_value.map(lambda v: f"{float(v):.6g}"))
+
+
+def line_vs_char(chosen: pd.DataFrame, ch: pd.DataFrame, res: pd.DataFrame) -> pd.DataFrame:
+    """Line vs character-mode accuracy on identical images (test split, acc-best)."""
+    cols = ["task_id", "char_acc_char", "exact_char", "n_segments"]
+    sel = chosen[(chosen.split == "test") & (chosen.selection == "acc_best")].copy()
+    sel["task_id"] = _task_id(sel)
+    m = sel.merge(ch[cols], on="task_id")
+    deg = res[(res.method == "degraded") & (res.split == "test")].copy()
+    deg["task_id"] = deg.key + "|none|degraded|nan"
+    deg = deg.merge(ch[cols], on="task_id")
+    clean = ch[ch.method == "clean"]
+    rows = []
+    both = pd.concat([m, deg.assign(selection="", psf_mode="none")], ignore_index=True)
+    for (source, factor), d in both.groupby(["source", "downsample_factor"]):
+        exp = 10 if source == "synthetic" else np.nan
+        for (mode, method), g in d.groupby(["psf_mode", "method"]):
+            rows.append({"source": source, "factor": factor, "psf_mode": mode,
+                         "method": method, "reads": len(g), "line_acc": g.char_acc.mean(),
+                         "char_mode_acc": g.char_acc_char.mean(),
+                         "line_exact": g.exact.mean(), "char_mode_exact": g.exact_char.mean(),
+                         "share_wrong_segment_count":
+                             (g.n_segments != exp).mean() if exp == exp else np.nan})
+        cl = clean[(clean.source == source) & (clean.downsample_factor == factor)]
+        if len(cl):
+            rows.append({"source": source, "factor": factor, "psf_mode": "none",
+                         "method": "clean", "reads": len(cl),
+                         "char_mode_acc": cl.char_acc_char.mean(),
+                         "char_mode_exact": cl.exact_char.mean(),
+                         "share_wrong_segment_count":
+                             (cl.n_segments != exp).mean() if exp == exp else np.nan})
+    return pd.DataFrame(rows)
+
+
+def grid_edges(sel: pd.DataFrame) -> pd.DataFrame:
+    """Share of selected parameters that sit on the lowest / highest grid value.
+
+    A choice on the edge means the optimum may lie outside the grid."""
+    rows = []
+    for (source, mode, method), d in sel.groupby(["source", "psf_mode", "method"]):
+        grid = GRIDS[method][1]
+        for crit in ("psnr_best", "acc_best"):
+            v = d[crit].astype(float)
+            rows.append({"source": source, "psf_mode": mode, "method": method,
+                         "criterion": crit, "cells": len(v),
+                         "at_low_edge": float(np.isclose(v, grid[0], rtol=1e-9, atol=0).mean()),
+                         "at_high_edge": float(np.isclose(v, grid[-1], rtol=1e-9, atol=0).mean())})
+    return pd.DataFrame(rows)
+
+
+def headlines(chosen: pd.DataFrame, res: pd.DataFrame, sel: pd.DataFrame) -> pd.DataFrame:
+    """Q1-Q3 pooled over motion groups, BSNR and factor, per source (test plates)."""
+    test = chosen[(chosen.split == "test") & (chosen.selset == "motion")]
+    deg = res[(res.method == "degraded") & (res.split == "test") & (res.selset == "motion")]
+    rows = []
+    for source in ("synthetic", "ccpd_base"):
+        t = test[test.source == source]
+        dg = deg[deg.source == source]
+        deg_sil = dg.assign(s=dg.outcome_line == "silent").groupby("plate_id").s.mean()
+        for method in METHODS:
+            def per(mode, selection, col="char_acc"):
+                x = t[(t.method == method) & (t.psf_mode == mode) & (t.selection == selection)]
+                if col == "silent":
+                    return x.assign(s=x.outcome_line == "silent").groupby("plate_id").s.mean()
+                return x.groupby("plate_id")[col].mean()
+            s_cells = sel[(sel.source == source) & (sel.selset == "motion")
+                          & (sel.method == method) & (sel.psf_mode == "oracle")]
+            q1 = paired_bootstrap_ci(per("oracle", "acc_best"), per("oracle", "psnr_best"))
+            q2 = paired_bootstrap_ci(per("oracle", "acc_best"), per("blind", "acc_best"))
+            psnr_q1 = paired_bootstrap_ci(per("oracle", "psnr_best", "psnr"),
+                                          per("oracle", "acc_best", "psnr"))
+            row = {"source": source, "method": method,
+                   "oracle_acc_best": per("oracle", "acc_best").mean(),
+                   "oracle_psnr_best_acc": per("oracle", "psnr_best").mean(),
+                   "blind_acc_best": per("blind", "acc_best").mean(),
+                   "deployable_oracle_acc": per("oracle", "deployable").mean(),
+                   "Q1_acc_lost": q1[0], "Q1_lo": q1[1], "Q1_hi": q1[2],
+                   "Q1_psnr_gained_by_psnr_tuning": psnr_q1[0],
+                   "Q1_cells_params_differ": float((s_cells.psnr_best
+                                                    != s_cells.acc_best).mean()),
+                   "Q2_oracle_minus_blind": q2[0], "Q2_lo": q2[1], "Q2_hi": q2[2],
+                   "plates": q1[3]}
+            for mode in ("oracle", "blind"):
+                q3 = paired_bootstrap_ci(per(mode, "acc_best", "silent"), deg_sil)
+                row[f"Q3_silent_{mode}"] = per(mode, "acc_best", "silent").mean()
+                row[f"Q3_silent_change_{mode}"] = q3[0]
+                row[f"Q3_{mode}_lo"], row[f"Q3_{mode}_hi"] = q3[1], q3[2]
+            row["Q3_silent_unrestored"] = deg_sil.mean()
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+# --------------------------------------------------------------------------- #
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
@@ -446,7 +673,9 @@ def main() -> None:
     sel = select_parameters(res)
     sel.to_csv(adir / "selected_parameters.csv", index=False)
     chosen = apply_selection(res, sel)
-    chosen.drop(columns=["pairs"]).to_csv(adir / "chosen_records.csv", index=False)
+    real = load_real(out)
+    # every PSNR-best / accuracy-best / deployable record (the committed subset)
+    chosen.to_csv(adir / "results_selected.csv", index=False)
 
     tables = {
         "baselines": baseline_table(res, clean),
@@ -454,7 +683,29 @@ def main() -> None:
         "psnr_tuning_loss": psnr_tuning_loss(chosen),
         "e4_oracle_blind_gap": oracle_blind_gap(chosen),
         "confusion_vs_clean": confusion_vs_clean(chosen, clean),
+        "rl_vs_iterations": rl_vs_iterations(res),
+        "headlines": headlines(chosen, res, sel),
+        "grid_edges": grid_edges(sel),
     }
+    if real is not None:
+        choices, real_table = real_blur_tables(real, res)
+        tables["real_blur_choices"] = choices
+        tables["real_blur"] = real_table
+        # the captured plates' records for the chosen parameters join results_selected
+        picks = []
+        for c in choices.itertuples():
+            for name, v in (("transfer_acc_best", c.transfer_acc_best),
+                            ("transfer_psnr_best", c.transfer_psnr_best),
+                            ("indomain_acc_best", c.indomain_acc_best)):
+                picks.append(real[(real.method == c.method)
+                                  & np.isclose(real.param_value, v, rtol=1e-9, atol=0)]
+                             .assign(selection=name))
+        picks.append(real[real.method == "degraded"].assign(selection="unrestored"))
+        pd.concat([chosen, *picks], ignore_index=True).to_csv(
+            adir / "results_selected.csv", index=False)
+    ch = merge_char(chosen, out)
+    if ch is not None:
+        tables["line_vs_char"] = line_vs_char(chosen, ch, res)
     for name, t in tables.items():
         t.to_csv(adir / f"{name}.csv", index=False)
 
@@ -464,7 +715,8 @@ def main() -> None:
     best = (syn.groupby("method").acc.mean().idxmax() if len(syn) else "wiener")
     figs = (fig_e1(res, figdir) + [fig_e4(tables["e4_oracle_blind_gap"], figdir)]
             + fig_e6_outcomes(chosen, res, figdir)
-            + [fig_e6_reliability(chosen, res, best, figdir)])
+            + [fig_e6_reliability(chosen, res, best, figdir),
+               fig_rl_iterations(tables["rl_vs_iterations"], figdir)])
     print("figures:", ", ".join(p.name for p in figs))
     print(f"fallback levels used in selection: {sel.fallback_level.value_counts().to_dict()}")
     print(f"bootstrap: {N_RESAMPLES} resamples over plates, seed {SEED}")

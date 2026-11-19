@@ -20,3 +20,8 @@ dist/
 *.swp
 Thumbs.db
 .DS_Store
+
+# Phase 6 full benchmark: large raw outputs (gzipped next to the bundle, not committed)
+experiments/results/ocr/benchmark/results.csv
+experiments/results/ocr/benchmark/results_real.csv
+experiments/results/ocr/benchmark/char_results.csv
