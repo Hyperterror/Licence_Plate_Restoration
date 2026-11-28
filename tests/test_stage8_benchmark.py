@@ -99,12 +99,13 @@ def test_make_benchmark_psf() -> None:
     assert psf_large.shape == (51, 51)
     assert np.isclose(psf_large.sum(), 1.0, atol=1e-5)
 
+    # factor 2: odd, centred effective kernels, 2 * ceil(r / 2) + 1 per side
     psf_small_dec = make_benchmark_psf("7x7", factor=2)
-    assert psf_small_dec.shape == (3, 3)
+    assert psf_small_dec.shape == (5, 5)
     assert np.isclose(psf_small_dec.sum(), 1.0, atol=1e-5)
 
     psf_large_dec = make_benchmark_psf("51x51", factor=2)
-    assert psf_large_dec.shape == (25, 25)
+    assert psf_large_dec.shape == (27, 27)
     assert np.isclose(psf_large_dec.sum(), 1.0, atol=1e-5)
 
 
