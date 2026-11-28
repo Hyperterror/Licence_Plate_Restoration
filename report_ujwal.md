@@ -201,7 +201,7 @@ Oracle minus blind accuracy (accuracy-best on both sides, paired CI):
 - RL's gap is small partly because RL is robust to a wrong kernel and partly because its oracle score is low on synthetic plates (see below).
 - **By group (`e4_oracle_blind_gap.csv`):**
   - Mixed blur costs much more than pure motion. Synthetic Wiener loses 27–33 pts on mixed, but only −6 to +7 pts on pure motion.
-  - On synthetic pure motion at 40 dB, the blind PSF is *better* than the oracle for inverse, Wiener and RL: gaps of −0.6, −6.4 and −10.1 pts.
+  - ~~On synthetic pure motion at 40 dB, the blind PSF is *better* than the oracle for inverse, Wiener and RL: gaps of −0.6, −6.4 and −10.1 pts.~~ **Retracted**: a selection artefact, not a property of the kernels. See "Corrections after the code review" below.
 - **none and pure_defocus, reported separately as agreed.** The estimator always returns a motion kernel, so the blind linear filters wreck plates that were already readable (×1):
   - synthetic none: 100% unrestored versus 2–59% blind;
   - ccpd_base pure_defocus: 89% versus 6–53%.
@@ -350,7 +350,7 @@ The grid's ccpd_blur rows add synthetic motion, defocus and noise *on top of* ca
 ### Surprises
 
 1. **RL is the weakest oracle method on synthetic plates (55% pooled) but the strongest on CCPD (77%).** PSNR does not reveal this: RL's PSNR keeps rising with k while synthetic accuracy falls past k ≈ 30.
-2. **On synthetic pure motion at high BSNR, the blind PSF beats the oracle**, by up to 10 pts for RL at 40 dB.
+2. ~~**On synthetic pure motion at high BSNR, the blind PSF beats the oracle**, by up to 10 pts for RL at 40 dB.~~ **Retracted** (selection artefact; see "Corrections after the code review").
 3. **Grid edges bind** (`grid_edges.csv`):
    - accuracy-best inverse ε = 0.1 in 77–98% of cells;
    - blind Wiener and CLS at 0.1 in 44–57% of cells;
@@ -358,3 +358,104 @@ The grid's ccpd_blur rows add synthetic motion, defocus and noise *on top of* ca
    - So the optima for inverse, the blind arms and RL on long kernels lie outside the grids. Results for those arms are lower bounds.
 4. **Ashish's deployable inverse (ε = 1e-12) gives 1–2% accuracy**: it is the collapsed end of the sweep. The deployable Wiener and CLS settings are 2–7 pts below accuracy-best.
 5. **Restoration hurts calibration on CCPD** (ECE 0.15 → 0.29–0.43), even while it recovers 68–80% of the gap to the clean ceiling with the oracle PSF.
+
+## Corrections after the code review (`docs/code_review_team.md`)
+
+The numbers above are from the v1 run. They will be replaced by the single final rerun, which applies the corrections below. Each item states what changes and why.
+
+### Surprise 3 retracted: "blind beats oracle" was a selection artefact
+
+**The claim.** On synthetic pure motion at 40 dB (×1), the estimated (blind) kernel beat the true (oracle) kernel by up to 10 pts.
+
+**At matched parameters the claim disappears** (83 test plates):
+- Wiener at the same K = 1e-4: 100% with the true kernel against 94.1% with the estimated one.
+- At every K from 1e-5 to 1e-1, the true kernel is never worse.
+- RL at the same k: the two kernels are within 6 pts at every k, and the true kernel has equal or higher PSNR.
+- The estimated half-length equals the true one (median ratio 1.00), so the two arms *should* tie.
+- No sub-pixel shift is involved: the median shift of restored images is ≤ 0.01 px.
+
+**Where the gap came from.**
+- Each arm used its own accuracy-best parameter, selected on tuning plates pooled over pure motion *and* mixed blur.
+- Mixed blur dominated those pools: 148 against 28 plates for the Wiener cell, 40 against 4 for the RL 13–21 px cell.
+- Mixed blur prefers different settings: K = 1e-5, and RL peaking at k = 50, while pure motion keeps improving to k = 100–200.
+- E4 was then reported *per group*. So each arm was scored on pure-motion plates at a parameter tuned mostly for mixed blur, and which arm "won" depended on which grid value each pool happened to pick:
+
+| RL, 13–21 px | k | Accuracy |
+|---|---|---|
+| true kernel | 50 | 68% |
+| estimated kernel | 100 | 97% |
+
+**Methodology point.**
+- Comparing two arms at their *separately tuned* parameters measures the tuning as much as the arms. When the tuning population differs from the reporting population, the comparison can even reverse sign.
+- Two rules follow. Compare arms at **matched parameters**. And select parameters on the **same population** you report on.
+
+**Changes for the final run**
+1. **E4 at matched parameters is primary** (`e4_oracle_blind_matched.csv`). Both arms are scored at the true-kernel arm's choice, which is an upper bound on the cost of blind estimation, and at the estimated-kernel arm's choice, which is a lower bound. `e4_oracle_blind_curve.csv` gives the gap at every grid value. The separately tuned comparison is kept as secondary (`e4_oracle_blind_gap_selected.csv`).
+2. **Selection is per group** (pure_motion / mixed / none / pure_defocus).
+   - A group is pooled with its sibling (pure_motion + mixed, or none + pure_defocus) only when it has fewer than 10 tuning plates in its source. The pooling is recorded (`selgroup`, `group_pooled`, `selection_groups.csv`).
+   - Tuning plates per group: synthetic pure_motion 28, mixed 148, none 1, pure_defocus 3; ccpd_base 27 / 91 / 1 / 1.
+   - So only none and pure_defocus are pooled.
+3. A pooled selection compares only values present on every image of the pool, and never picks a value the target cell has no records for. This matters because RL k = 300/500 runs on long smears only.
+
+Re-analysing the **v1 data** with changes 1–2 (old kernels, for illustration only) already removes the reversal. Matched gaps on synthetic pure motion at 40 dB:
+
+| Method | Gap at the true kernel's choice |
+|---|---|
+| Wiener | +6.0 [1.2, 12.0] |
+| CLS | +5.9 [1.2, 11.7] |
+| inverse | +5.7 [1.2, 11.0] |
+| RL | +3.5 [0.0, 8.0] |
+
+### ×2 true-kernel results are an "approximate oracle"
+
+`effective_psf` (step 2) gave half of the ×2 kernels an even size. That caused two problems:
+- **RL collapse.** Centring an even kernel needs a half-pixel phase ramp, and the ramp gives the operator negative lobes. RL's positivity assumption breaks and 1.9–5.2% of ×2 true-kernel RL runs collapsed to an all-black image (review H1).
+- **Approximate kernel.** Even apart from the parity problem, a single ×2 kernel cannot reproduce decimated blur exactly (decimation is not shift-invariant). The model error is 2.5σ median and up to 8.9σ at 40 dB, and a 3×3 defocus disc became a 1×1 delta (review M2).
+
+The fix adopted by the team:
+- an odd, centred, non-negative kernel, `docs/proposed_fix_effective_psf.md`, waiting for Ishit;
+- an RL positivity guard for Ashish.
+
+This removes the collapse (0 of 2920 ×2 RL records on the pilot), but a 2–4σ model floor remains. **Every ×2 true-kernel result is therefore labelled "approximate oracle"** (`oracle_kind` column). Q2 is reported separately at ×1 (exact) and ×2 (approximate).
+
+Stage 8's own ×2 kernels (7×7 → 3×3, 51×51 → 25×25) are odd and centred, so H1 does not affect them.
+
+### Finite-frame boundary effect (both arms alike)
+
+**The effect.**
+- The degradation blurs a reflect-padded plate (`blur_fft`), but every filter inverts a *circular* convolution.
+- The two agree only while the kernel's radius fits inside the plate's 8 px uniform margin, which means kernels up to 17 px.
+- 73% of ×1 grid rows (3048 of 4200) have wider kernels, up to 53 px.
+- This is the realistic situation for a camera: the frame cuts the scene, and the content beyond it is unknown.
+- It applies **equally to both PSF arms** (same images, same filters), so it does not bias Q2.
+
+**What it does.**
+- It penalises very small regularisation on wide kernels. Noise-free Wiener median PSNR, against data that follows the circular model:
+
+| K | Wide-kernel data | Circular-model data |
+|---|---|---|
+| 1e-6 | 15.2 dB | 27.5 dB |
+| 1e-4 | 20.3 dB | 23.9 dB |
+
+- RL is unaffected.
+- Two cheap fixes made things worse: reflect-padding before restoring, and MATLAB-style edgetaper. The images are kept as they are.
+- Note for Ashish: the "circular model is exact on this dataset" claim in `docs/restoration_foundation.md` holds only for kernels ≤ 17 px.
+
+### Minor review findings (no action)
+
+- **Character-mode segmentation.** Character mode fails on restored plates because of the segmenter's shape filters, not because of clipping.
+  - Exactly 10 glyphs are found on 90% of clean plates, 60% after true-kernel Wiener and 23% after RL.
+  - Ringing breaks strokes into fragments under 50 px; RL merges neighbouring glyphs.
+  - Line mode stays primary.
+- **Edge taper.** `taper_edges` is correct (the interior is unchanged and nothing shifts) but darkens the border. No Phase 6 run uses it.
+- **`blur_fft` with even kernels.** Blurring with an even ×2 kernel through `blur_fft` lands half a pixel off. Restoration is unaffected, and the H1 fix removes even ×2 kernels.
+
+### Final rerun: what changes
+
+| Change | Detail |
+|---|---|
+| New ×2 kernels | every ×2 true-kernel record, all methods |
+| Extended grids | ε, K and λ add 0.3 and 1.0; RL adds k = 300 and 500 on smears ≥ 13 px and on the captured plates. In v1, accuracy-best ε sat at the grid top in 77–98% of cells, and RL k = 200 in 43–48% of true-kernel cells. |
+| Selection | per group, as above |
+| Real blur | the bigger captured set, when the CCPD data is available |
+| Reuse | every unchanged record: 318,400 of the v1 records |
