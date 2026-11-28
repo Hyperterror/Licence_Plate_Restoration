@@ -113,6 +113,15 @@ PSF_SUM_TOL = 1e-5
 # magnitude larger than this floor.
 PSF_NEGATIVE_TOL = 1e-6
 
+# Richardson-Lucy needs a non-negative forward operator (h * f >= 0 for f >= 0).
+# The operator RL actually applies is the kernel *after* centring; a half-pixel
+# phase ramp (``centre="auto"`` on an even-sized kernel) turns it into a
+# shifted sinc with negative lobes.  Lobes below -RL_OPERATOR_NEGATIVE_TOL x
+# peak are refused: they make the predicted image negative and the iteration
+# collapse to an all-zero image (docs/code_review_team.md, H1).  Round-off on a
+# valid kernel is ~1e-17 x peak.
+RL_OPERATOR_NEGATIVE_TOL = 1e-6
+
 # Slack allowed on the [0, 1] image contract, so a float32 round-trip does not
 # trip the range check.
 IMAGE_RANGE_TOL = 1e-4
@@ -1886,6 +1895,17 @@ def richardson_lucy_filter(image, psf, iterations: int = 30, *,
 
     response = psf_frequency_response(psf, degraded.shape, tol=tol,
                                       require_odd=require_odd, centre=centre)
+    # Positivity guard: the spatial operator actually applied must be >= 0.
+    operator = np.real(np.fft.ifft2(response))
+    peak = float(operator.max())
+    if float(operator.min()) < -RL_OPERATOR_NEGATIVE_TOL * peak:
+        raise ValueError(
+            "richardson_lucy_filter needs a non-negative blur operator, but the "
+            f"centred kernel has negative lobes (min {float(operator.min()):.3g}, "
+            f"peak {peak:.3g}).  This happens when centre='auto' re-centres an "
+            "even-sized kernel by half a pixel.  Pass an odd, centred kernel "
+            "(degradation.effective_psf after the H1 fix) or centre='pixel'."
+        )
     adj_response = np.conj(response)
 
     # Sensitivity normalisation: s = H^T 1.
