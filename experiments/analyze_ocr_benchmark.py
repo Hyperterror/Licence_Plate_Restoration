@@ -50,6 +50,12 @@ OCR_DIR = ROOT / "experiments" / "results" / "ocr"
 BANDS = ([0, 2, 5, 10, 15, 21], ["3-5", "7-11", "13-21", "23-31", "33-43"])
 METHODS = ("inverse", "wiener", "cls", "rl")
 MIN_GAP = 0.05          # gap recovered is reported only when clean - degraded >= 5 points
+# Selection is per group; a group with fewer tuning plates than this (per source)
+# is pooled with its sibling group, and the pooling is recorded.
+MIN_GROUP_PLATES = 10
+POOLED_GROUP = {"pure_motion": "motion", "mixed": "motion",
+                "none": "non_motion", "pure_defocus": "non_motion"}
+POOLED = ("motion", "non_motion")
 SELECTIONS = ("psnr_best", "acc_best", "deployable")
 OUTCOME_COLOURS = {"correct": "#2a78d6", "honest": "#1baf7a", "silent": "#eb6834"}
 MODE_COLOURS = {"oracle": "#2a78d6", "blind": "#eb6834"}
@@ -96,6 +102,7 @@ def load(out: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     res["band"] = pd.cut(res.blur_length.astype(int), BANDS[0], labels=BANDS[1]).astype(str)
     res.loc[res.blur_length.astype(int) == 0, "band"] = "none"
     res["selset"] = np.where(res.group.isin(["pure_motion", "mixed"]), "motion", res.group)
+    res["selgroup"] = assign_selgroups(res)
 
     clean = pd.read_csv(OCR_DIR / "gate_items.csv", keep_default_na=False)
     clean = clean[clean.variant.isin(["selected", "selected (tune)"])].copy()
@@ -106,40 +113,82 @@ def load(out: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 # --------------------------------------------------------------------------- #
 # Selection
 # --------------------------------------------------------------------------- #
-CELL = ["source", "selset", "method", "psf_mode", "bsnr_db", "downsample_factor", "band"]
+def tuning_plates_per_group(res: pd.DataFrame) -> pd.Series:
+    """Tuning plates per (source, group); ccpd_blur grid rows borrow ccpd_base's."""
+    t = res[(res.split == "tune") & (res.source != "ccpd_blur")]
+    return t.groupby(["source", "group"]).plate_id.nunique()
+
+
+def assign_selgroups(res: pd.DataFrame) -> np.ndarray:
+    """The group a row is selected in: its own group when that group has at least
+    MIN_GROUP_PLATES tuning plates in its source, else the pooled sibling set
+    (pure_motion + mixed -> "motion", none + pure_defocus -> "non_motion")."""
+    counts = tuning_plates_per_group(res)
+    out = []
+    for source, group in zip(res.source, res.group):
+        src = "ccpd_base" if source == "ccpd_blur" else source
+        n = counts.get((src, group), 0)
+        out.append(group if n >= MIN_GROUP_PLATES else POOLED_GROUP[group])
+    return np.asarray(out, dtype=object)
+
+
+CELL = ["source", "selgroup", "method", "psf_mode", "bsnr_db", "downsample_factor", "band"]
 FALLBACKS = (CELL, [c for c in CELL if c != "band"],
              [c for c in CELL if c not in ("band", "bsnr_db")],
-             ["selset", "method", "psf_mode", "downsample_factor"])   # pools sources
+             ["selgroup", "method", "psf_mode", "downsample_factor"])   # pools sources
 
 
-def _best(d: pd.DataFrame) -> pd.Series:
-    agg = d.groupby("param_value").agg(psnr=("psnr", "mean"), acc=("char_acc", "mean"))
+def _pick(agg: pd.DataFrame) -> tuple[float, float]:
+    """PSNR-best and accuracy-best value of an aggregated (param -> psnr, acc) table;
+    ties break on higher PSNR, then on the smaller value."""
     agg = agg.reset_index()
     p = agg.sort_values(["psnr", "param_value"], ascending=[False, True]).iloc[0]
     a = agg.sort_values(["acc", "psnr", "param_value"], ascending=[False, False, True]).iloc[0]
-    return pd.Series({"psnr_best": p.param_value, "acc_best": a.param_value,
-                      "tune_rows": len(d)})
+    return float(p.param_value), float(a.param_value)
+
+
+def _best(d: pd.DataFrame, allowed: set[float] | None = None) -> pd.Series:
+    """Best values over a pool of tuning records.
+
+    * Only values present on **every** image of the pool compete: RL k = 300 /
+      500 run on long smears only, so a pooled cell must not compare a value
+      measured on a subset of images with values measured on all of them.
+    * ``allowed`` restricts the candidates to the values the *target* cell has
+      (a short-smear cell borrowing a pooled choice must not get k = 500)."""
+    cover = d.groupby("param_value").key.nunique()
+    keep = set(cover[cover == cover.max()].index)
+    if allowed is not None:
+        keep &= allowed
+    d = d[d.param_value.isin(keep)]
+    if d.empty:
+        return pd.Series({"psnr_best": np.nan, "acc_best": np.nan, "tune_rows": 0})
+    agg = d.groupby("param_value").agg(psnr=("psnr", "mean"), acc=("char_acc", "mean"))
+    psnr_best, acc_best = _pick(agg)
+    return pd.Series({"psnr_best": psnr_best, "acc_best": acc_best, "tune_rows": len(d)})
 
 
 def select_parameters(res: pd.DataFrame) -> pd.DataFrame:
     rest = res[res.method != "degraded"]
-    tune = rest[(rest.split == "tune") & (rest.param_name != "")
-                & (rest.source != "ccpd_blur")]
     # the deployable Wiener K is an extra value, not part of the swept grid
-    tune = tune[~((tune.method == "wiener") & tune.is_deployable.astype(str).eq("True"))]
-    tables = {i: tune.groupby(keys).apply(_best, include_groups=False)
-              for i, keys in enumerate(FALLBACKS)}
-    cells = rest[CELL].drop_duplicates()
+    swept = rest[~((rest.method == "wiener") & rest.is_deployable.astype(str).eq("True"))]
+    tune = swept[(swept.split == "tune") & (swept.param_name != "")
+                 & (swept.source != "ccpd_blur")]
+    pools = {i: dict(tuple(tune.groupby(keys))) for i, keys in enumerate(FALLBACKS)}
+    # the values each target cell actually has records for
+    available = {k: set(v) for k, v in swept.groupby(CELL).param_value.unique().items()}
     rows = []
-    for cell in cells.itertuples(index=False):
-        c = cell._asdict()
+    for cell, allowed in available.items():
+        c = dict(zip(CELL, cell))
         # ccpd_blur borrows the ccpd_base blind choice (same fallback chain)
         lookup = {**c, "source": "ccpd_base"} if c["source"] == "ccpd_blur" else c
         for level, keys in enumerate(FALLBACKS):
             k = tuple(lookup[x] for x in keys)
-            if k in tables[level].index:
-                rows.append({**c, **tables[level].loc[k].to_dict(), "fallback_level": level})
-                break
+            k = k[0] if len(k) == 1 else k
+            if k in pools[level]:
+                best = _best(pools[level][k], allowed)
+                if best.tune_rows > 0:
+                    rows.append({**c, **best.to_dict(), "fallback_level": level})
+                    break
         else:
             rows.append({**c, "psnr_best": np.nan, "acc_best": np.nan, "tune_rows": 0,
                          "fallback_level": -1})
@@ -179,6 +228,9 @@ def summary_table(chosen: pd.DataFrame, base: pd.DataFrame, clean: pd.DataFrame)
         row = dict(zip(keys + ["psf_mode", "method", "selection"], k))
         row["plates"] = d.plate_id.nunique()
         row["fallback_max"] = d.fallback_level.max()      # >0: a cell used a fallback
+        row["group_pooled"] = bool(d.selgroup.isin(POOLED).any())
+        if k[3] == "oracle":
+            row["oracle_kind"] = "exact" if k[2] == 1 else "approximate oracle"
         row.update(_ci_cols(d, "char_acc", "acc"))
         row.update(_ci_cols(d.assign(e=d.exact.astype(float)), "e", "exact"))
         if d.psnr.notna().any():
@@ -230,12 +282,64 @@ def psnr_tuning_loss(chosen: pd.DataFrame) -> pd.DataFrame:
         mean, lo, hi, n = paired_bootstrap_ci(a, p)
         rows.append(dict(zip(["source", "group", "downsample_factor", "psf_mode", "method"], k),
                          acc_lost_by_psnr_tuning=mean, lo=lo, hi=hi, plates=n,
-                         fallback_max=d[d.selection != "deployable"].fallback_level.max()))
+                         fallback_max=d[d.selection != "deployable"].fallback_level.max(),
+                         group_pooled=bool(d.selgroup.isin(POOLED).any())))
+    return pd.DataFrame(rows)
+
+
+def oracle_blind_matched(res: pd.DataFrame, sel: pd.DataFrame) -> pd.DataFrame:
+    """E4, primary: oracle minus blind at MATCHED parameters (test plates).
+
+    Both arms are scored at the same parameter value, chosen on tuning plates
+    (a) by the oracle arm and (b) by the blind arm, per selection cell, so a
+    gap cannot come from the two arms having picked different settings."""
+    rest = res[(res.method != "degraded") & (res.split == "test")
+               & (res.source != "ccpd_blur")
+               & ~((res.method == "wiener") & res.is_deployable.astype(str).eq("True"))]
+    cell = [c for c in CELL if c != "psf_mode"]
+    picks = sel[sel.source != "ccpd_blur"].pivot_table(index=cell, columns="psf_mode",
+                                                       values="acc_best", aggfunc="first")
+    picks.columns = [f"p_{c}" for c in picks.columns]
+    m = rest.merge(picks.reset_index(), on=cell, how="inner")
+    keys = ["source", "group", "downsample_factor", "bsnr_db", "method"]
+    rows = []
+    for k, d in m.groupby(keys):
+        row = dict(zip(keys, k))
+        row["oracle_kind"] = "exact" if k[2] == 1 else "approximate oracle"
+        row["group_pooled"] = bool(d.selgroup.isin(POOLED).any())
+        for name, col in (("at_oracle_param", "p_oracle"), ("at_blind_param", "p_blind")):
+            x = d[np.isclose(d.param_value, d[col], rtol=1e-9, atol=0.0)]
+            o = x[x.psf_mode == "oracle"].groupby("plate_id").char_acc.mean()
+            b = x[x.psf_mode == "blind"].groupby("plate_id").char_acc.mean()
+            mean, lo, hi, n = paired_bootstrap_ci(o, b)
+            row.update({f"oracle_acc_{name}": o.mean(), f"blind_acc_{name}": b.mean(),
+                        f"gap_{name}": mean, f"lo_{name}": lo, f"hi_{name}": hi,
+                        "plates": n})
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def oracle_blind_curve(res: pd.DataFrame) -> pd.DataFrame:
+    """E4 at every grid value: oracle minus blind, same parameter (test plates)."""
+    rest = res[(res.method != "degraded") & (res.split == "test")
+               & (res.source != "ccpd_blur")
+               & ~((res.method == "wiener") & res.is_deployable.astype(str).eq("True"))]
+    keys = ["source", "group", "downsample_factor", "method", "param_value"]
+    rows = []
+    for k, d in rest.groupby(keys):
+        o = d[d.psf_mode == "oracle"].groupby("plate_id").char_acc.mean()
+        b = d[d.psf_mode == "blind"].groupby("plate_id").char_acc.mean()
+        mean, lo, hi, n = paired_bootstrap_ci(o, b)
+        rows.append({**dict(zip(keys, k)),
+                     "oracle_kind": "exact" if k[2] == 1 else "approximate oracle",
+                     "oracle_acc": o.mean(), "blind_acc": b.mean(), "gap": mean,
+                     "lo": lo, "hi": hi, "plates": n})
     return pd.DataFrame(rows)
 
 
 def oracle_blind_gap(chosen: pd.DataFrame) -> pd.DataFrame:
-    """E4: paired oracle minus blind accuracy (acc-best of each mode), by BSNR and group."""
+    """E4, secondary: oracle minus blind with each arm at ITS OWN accuracy-best
+    parameter.  Can differ from the matched comparison purely through selection."""
     test = chosen[(chosen.split == "test") & (chosen.selection == "acc_best")
                   & (chosen.source != "ccpd_blur")]
     rows = []
@@ -245,7 +349,9 @@ def oracle_blind_gap(chosen: pd.DataFrame) -> pd.DataFrame:
         mean, lo, hi, n = paired_bootstrap_ci(o, b)
         rows.append(dict(zip(["source", "group", "downsample_factor", "bsnr_db", "method"], k),
                          oracle_acc=o.mean(), blind_acc=b.mean(), gap=mean, lo=lo, hi=hi,
-                         plates=n, fallback_max=d.fallback_level.max()))
+                         plates=n, fallback_max=d.fallback_level.max(),
+                         group_pooled=bool(d.selgroup.isin(POOLED).any()),
+                         oracle_kind="exact" if k[2] == 1 else "approximate oracle"))
     return pd.DataFrame(rows)
 
 
@@ -333,7 +439,9 @@ def fig_e1(res: pd.DataFrame, figdir: Path, source: str = "synthetic", factor: i
 
 
 def fig_e4(gap: pd.DataFrame, figdir: Path) -> Path:
+    """Matched-parameter gap (both arms at the oracle arm's choice)."""
     plt = _plt()
+    gap = gap.rename(columns={"gap_at_oracle_param": "gap"})
     d = gap[(gap.source == "synthetic") & (gap.downsample_factor == 1)]
     groups = [g for g in ("pure_motion", "mixed", "none", "pure_defocus") if g in set(d.group)]
     fig, axes = plt.subplots(1, len(groups), figsize=(3.2 * len(groups), 3.2),
@@ -352,7 +460,8 @@ def fig_e4(gap: pd.DataFrame, figdir: Path) -> Path:
         _style(ax)
     axes[0, 0].set_ylabel("oracle - blind accuracy (pts)", color=INK, fontsize=9)
     axes[0, 0].legend(frameon=False, fontsize=7)
-    fig.suptitle("E4: synthetic, x1, accuracy-best parameter per PSF mode (test)", fontsize=10)
+    fig.suptitle("E4: synthetic, x1 (exact oracle), both arms at the same parameter (test)",
+                 fontsize=10)
     fig.tight_layout()
     path = figdir / "e4_oracle_blind_gap.png"
     fig.savefig(path, dpi=140)
@@ -611,8 +720,25 @@ def grid_edges(sel: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def matched_records(res: pd.DataFrame, sel: pd.DataFrame, by: str = "oracle") -> pd.DataFrame:
+    """Test records of both arms at the ``by`` arm's accuracy-best parameter.
+
+    ``by="oracle"`` scores the blind arm off its own optimum (upper bound on the
+    cost of blind estimation); ``by="blind"`` does the reverse (lower bound)."""
+    rest = res[(res.method != "degraded") & (res.split == "test")
+               & (res.source != "ccpd_blur")
+               & ~((res.method == "wiener") & res.is_deployable.astype(str).eq("True"))]
+    cell = [c for c in CELL if c != "psf_mode"]
+    p = sel[sel.psf_mode == by][cell + ["acc_best"]]
+    m = rest.merge(p, on=cell, how="inner")
+    return m[np.isclose(m.param_value, m.acc_best, rtol=1e-9, atol=0.0)]
+
+
 def headlines(chosen: pd.DataFrame, res: pd.DataFrame, sel: pd.DataFrame) -> pd.DataFrame:
-    """Q1-Q3 pooled over motion groups, BSNR and factor, per source (test plates)."""
+    """Q1-Q3 pooled over motion groups, BSNR and factor, per source (test plates).
+    Q2 primary = matched parameters; x2 oracle results are approximate."""
+    matched_by = {by: matched_records(res, sel, by) for by in ("oracle", "blind")}
+    matched_by = {k: v[v.selset == "motion"] for k, v in matched_by.items()}
     test = chosen[(chosen.split == "test") & (chosen.selset == "motion")]
     deg = res[(res.method == "degraded") & (res.split == "test") & (res.selset == "motion")]
     rows = []
@@ -626,7 +752,8 @@ def headlines(chosen: pd.DataFrame, res: pd.DataFrame, sel: pd.DataFrame) -> pd.
                 if col == "silent":
                     return x.assign(s=x.outcome_line == "silent").groupby("plate_id").s.mean()
                 return x.groupby("plate_id")[col].mean()
-            s_cells = sel[(sel.source == source) & (sel.selset == "motion")
+            s_cells = sel[(sel.source == source) & sel.selgroup.isin(["pure_motion", "mixed",
+                                                                      "motion"])
                           & (sel.method == method) & (sel.psf_mode == "oracle")]
             q1 = paired_bootstrap_ci(per("oracle", "acc_best"), per("oracle", "psnr_best"))
             q2 = paired_bootstrap_ci(per("oracle", "acc_best"), per("blind", "acc_best"))
@@ -641,8 +768,22 @@ def headlines(chosen: pd.DataFrame, res: pd.DataFrame, sel: pd.DataFrame) -> pd.
                    "Q1_psnr_gained_by_psnr_tuning": psnr_q1[0],
                    "Q1_cells_params_differ": float((s_cells.psnr_best
                                                     != s_cells.acc_best).mean()),
-                   "Q2_oracle_minus_blind": q2[0], "Q2_lo": q2[1], "Q2_hi": q2[2],
+                   "Q2_selected_oracle_minus_blind": q2[0], "Q2_selected_lo": q2[1],
+                   "Q2_selected_hi": q2[2],
                    "plates": q1[3]}
+            # primary Q2: both arms at the same parameter, chosen by the oracle arm
+            # (upper bound) or by the blind arm (lower bound)
+            for by, matched in matched_by.items():
+                for label, factors in (("", (1, 2)), ("_x1_exact", (1,)),
+                                       ("_x2_approx", (2,))):
+                    mt = matched[(matched.source == source) & (matched.method == method)
+                                 & matched.downsample_factor.isin(factors)]
+                    o = mt[mt.psf_mode == "oracle"].groupby("plate_id").char_acc.mean()
+                    b = mt[mt.psf_mode == "blind"].groupby("plate_id").char_acc.mean()
+                    q = paired_bootstrap_ci(o, b)
+                    name = f"Q2_matched_at_{by}_param{label}"
+                    row[name] = q[0]
+                    row[f"{name}_lo"], row[f"{name}_hi"] = q[1], q[2]
             for mode in ("oracle", "blind"):
                 q3 = paired_bootstrap_ci(per(mode, "acc_best", "silent"), deg_sil)
                 row[f"Q3_silent_{mode}"] = per(mode, "acc_best", "silent").mean()
@@ -681,7 +822,9 @@ def main() -> None:
         "baselines": baseline_table(res, clean),
         "summary": summary_table(chosen, res, clean),
         "psnr_tuning_loss": psnr_tuning_loss(chosen),
-        "e4_oracle_blind_gap": oracle_blind_gap(chosen),
+        "e4_oracle_blind_matched": oracle_blind_matched(res, sel),
+        "e4_oracle_blind_curve": oracle_blind_curve(res),
+        "e4_oracle_blind_gap_selected": oracle_blind_gap(chosen),
         "confusion_vs_clean": confusion_vs_clean(chosen, clean),
         "rl_vs_iterations": rl_vs_iterations(res),
         "headlines": headlines(chosen, res, sel),
@@ -713,12 +856,16 @@ def main() -> None:
     syn = s[(s.source == "synthetic") & s.group.isin(["pure_motion", "mixed"])
             & (s.psf_mode == "oracle") & (s.selection == "acc_best")]
     best = (syn.groupby("method").acc.mean().idxmax() if len(syn) else "wiener")
-    figs = (fig_e1(res, figdir) + [fig_e4(tables["e4_oracle_blind_gap"], figdir)]
+    figs = (fig_e1(res, figdir) + [fig_e4(tables["e4_oracle_blind_matched"], figdir)]
             + fig_e6_outcomes(chosen, res, figdir)
             + [fig_e6_reliability(chosen, res, best, figdir),
                fig_rl_iterations(tables["rl_vs_iterations"], figdir)])
     print("figures:", ", ".join(p.name for p in figs))
     print(f"fallback levels used in selection: {sel.fallback_level.value_counts().to_dict()}")
+    pooled = sel[sel.selgroup.isin(POOLED)]
+    print(f"selection groups: {sel.selgroup.value_counts().to_dict()} "
+          f"({len(pooled)} of {len(sel)} cells pooled: < {MIN_GROUP_PLATES} tuning plates)")
+    tuning_plates_per_group(res).rename("tune_plates").to_csv(adir / "selection_groups.csv")
     print(f"bootstrap: {N_RESAMPLES} resamples over plates, seed {SEED}")
 
 
