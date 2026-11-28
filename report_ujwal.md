@@ -158,3 +158,203 @@ neither is clearly better calibrated overall.
 
 These are unrestored reads, so 82% of them fail. Phase 6 will report the ECE of `combined` on
 restored plates without re-selecting.
+
+## Phase 6: restoration benchmark (full grid)
+
+**Setup**
+- 1050 plates × 8 degradations = 8400 degraded images.
+- Every method runs with the oracle and with the blind PSF over Ashish's grids, plus RL k = 200, plus the 50 captured real-blur plates.
+- 418 400 records, 0 errors.
+- Parameters are selected on the 315 tuning plates. Every number below is on the 735 test plates unless it says otherwise.
+- CIs are 95% bootstrap over plates (1000 resamples). Differences use a paired bootstrap.
+- **No selection cell needed a fallback** (all 1088 are level 0). The `fallback_max` column in every table is therefore 0.
+- Outputs: `experiments/results/ocr/benchmark/analysis/`. The full `results.csv` is not committed (it is in the gzip next to the bundle). `results_selected.csv` (PSNR-best, accuracy-best and deployable rows, plus the real-blur picks; 197 450 rows, 96 MB) is kept untracked as `results_selected.csv.gz` (13 MB) in the Drive archive, and will be committed once, force-added, when the results are final.
+
+Headlines are pooled over the motion groups (pure_motion and mixed), all BSNRs and both factors. The plate is the unit: 397 synthetic and 267 ccpd_base test plates. Accuracy is character accuracy in percentage points (pts). Source: `headlines.csv`.
+
+### Q1: does the PSNR-best parameter also maximise OCR accuracy?
+
+Almost. Accuracy lost by tuning on PSNR instead of accuracy (oracle PSF, paired CI):
+
+| | inverse | Wiener | CLS | RL |
+|---|---|---|---|---|
+| synthetic | 1.5 [0.8, 2.2] | 1.2 [0.7, 1.8] | 0.0 [−0.4, 0.4] | 1.4 [0.2, 2.8] |
+| ccpd_base | −0.2 [−0.3, 0.0] | 0.1 [−0.8, 1.0] | 0.2 [−0.1, 0.4] | 0.0 [−0.3, 0.3] |
+
+- The two criteria pick different parameters in 12–38% of cells.
+- When they differ, the PSNR-tuned choice gains only 0.1–0.4 dB.
+- **The loss is statistically real on synthetic plates but at most 1.5 pts.** On CCPD it is zero.
+- The largest per-cell loss is 6–7 pts: blind Wiener, CLS and RL on synthetic mixed blur (`psnr_tuning_loss.csv`).
+
+So PSNR is a good proxy for choosing the *strength* of a filter. It is not a good proxy for choosing *between methods*: see the RL surprise below.
+
+### Q2: what does blind estimation cost compared with the true kernel?
+
+Oracle minus blind accuracy (accuracy-best on both sides, paired CI):
+
+| | inverse | Wiener | CLS | RL |
+|---|---|---|---|---|
+| synthetic | 29.6 [26.6, 32.5] | 26.9 [24.2, 29.7] | 29.5 [26.5, 32.5] | 4.3 [1.8, 6.5] |
+| ccpd_base | 19.4 [16.5, 22.5] | 12.0 [9.6, 14.4] | 17.4 [14.5, 20.4] | 9.2 [7.4, 11.1] |
+
+- Blind estimation costs 12–30 pts for the linear filters.
+- RL's gap is small partly because RL is robust to a wrong kernel and partly because its oracle score is low on synthetic plates (see below).
+- **By group (`e4_oracle_blind_gap.csv`):**
+  - Mixed blur costs much more than pure motion. Synthetic Wiener loses 27–33 pts on mixed, but only −6 to +7 pts on pure motion.
+  - On synthetic pure motion at 40 dB, the blind PSF is *better* than the oracle for inverse, Wiener and RL: gaps of −0.6, −6.4 and −10.1 pts.
+- **none and pure_defocus, reported separately as agreed.** The estimator always returns a motion kernel, so the blind linear filters wreck plates that were already readable (×1):
+  - synthetic none: 100% unrestored versus 2–59% blind;
+  - ccpd_base pure_defocus: 89% versus 6–53%.
+  - Blind RL survives (synthetic none 100%, ccpd pure_defocus 85%) only because tuning picks k = 1, almost no deconvolution, in 30 of these 32 cells.
+
+### Q3: does restoration create silent failures?
+
+Change in silent rate (wrong read, no warning from Tesseract), against unrestored reads of the same images, in pts with a paired CI. Main conclusions come from synthetic. CCPD is read only as a change.
+
+| | unrestored | inverse | Wiener | CLS | RL |
+|---|---|---|---|---|---|
+| synthetic, oracle | 4.9% | −1.8 [−3.4, −0.2] | −1.6 [−3.3, 0.3] | −2.2 [−3.9, −0.4] | **+2.2 [0.3, 4.2]** |
+| synthetic, blind | 4.9% | −0.3 [−2.2, 1.5] | **+3.5 [1.5, 5.5]** | **+2.7 [0.8, 4.7]** | **+3.5 [1.8, 5.4]** |
+| ccpd_base, oracle | 10.8% | +3.5 [−0.6, 7.6] | +5.1 [1.0, 9.1] | +7.0 [2.4, 11.6] | **+8.4 [3.6, 13.3]** |
+| ccpd_base, blind | 10.8% | +5.2 [1.5, 9.1] | +10.8 [6.6, 15.1] | +8.3 [4.5, 12.1] | +10.4 [6.4, 14.6] |
+
+- With the true kernel on synthetic plates, the **linear filters reduce silent failures**.
+- **RL increases them** in every arm.
+- With a blind kernel, everything except inverse increases them.
+- On CCPD, every arm increases them.
+
+**What a silent failure looks like** (`silent_anatomy.csv`):
+- 89–100% of silent reads are *pure substitutions*: the right length, no insertions or deletions, 1–2 wrong glyphs, mean confidence 91–95.
+- Restoration turns *honest* failures (an unreadable smear that Tesseract scores 0) into full-length, mostly correct reads.
+- The share of *wrong* reads that are silent rises:
+  - synthetic: 6% unrestored → 13–22%;
+  - ccpd_base: 12% → 20–31%, highest for RL (31% oracle, 30% blind).
+
+**Calibration.** ECE of (c), not re-selected:
+- synthetic: 0.044 unrestored → 0.035–0.048 with the oracle linear filters, 0.08–0.09 for RL and for the blind linear filters;
+- ccpd_base: 0.15 → 0.29–0.43.
+
+### Interpretation
+
+**Why inverse with ε does surprisingly well**
+- `restoration.inverse_filter` floors |H(u,v)| at ε (keeping the phase), so no frequency is amplified by more than 1/ε.
+- At ε ≤ 1e-6 the cap is meaningless. The noise at H's near-zeros explodes and accuracy is 0–7%: the expected collapse (E1 figure).
+- At ε = 0.1 the gain is capped at 10×. That makes it a *truncated inverse filter*: it inverts where H is strong and clamps near H's zeros instead of blowing up. The ε threshold therefore acts as regularisation. It does the job of Wiener's K and CLS's λ, with a hard knee instead of a smooth one.
+- For OCR, the frequencies H keeps strong (stroke spacing, edges across the motion) are what a reader needs, so the hard knee costs little. Oracle inverse ends 0.9 pts (CCPD) and 6.8 pts (synthetic) behind oracle Wiener.
+- **Caveat:** the accuracy-best ε is the largest grid value (0.1) in 77–98% of cells (`grid_edges.csv`), and the E1 curves are still rising there. The grid is truncated, so inverse's optimum lies beyond it.
+
+**Why RL increases silent failures, most on CCPD**
+- RL is multiplicative and positivity-preserving. Each iteration pushes edges toward a high-contrast, near-binary image, whether or not the strokes it is sharpening are right.
+- With an imperfect kernel, the residual blur is resolved into *crisp but wrong* strokes: a bar that closes 0 into D, or turns 8 into B or 5 into S.
+- Tesseract's LSTM sees a clean, high-contrast glyph and reports high confidence. The linear filters' mistakes stay soft (ringing, low contrast), and Tesseract more often flags those (honest).
+- CCPD makes this worse. Captured plates contain what the forward model does not (sensor blur, JPEG, font variation), so even the "oracle" kernel is not the whole blur.
+- The data matches: silent reads are full-length one- or two-glyph substitutions at confidence ≈ 91. On CCPD the share of wrong reads that are silent is highest for RL (31% against 12% unrestored).
+- The linear filters show the same effect, but smaller.
+
+### RL against iterations (k = 200 added)
+
+Test accuracy (%), motion groups, ×1, by smear band (`rl_vs_iterations.csv`, `figures/rl_vs_iterations_synthetic_x1.png`):
+
+| synthetic, oracle | 3–5 | 7–11 | 13–21 | 23–31 | 33–43 |
+|---|---|---|---|---|---|
+| k = 1 | 92.3 | 83.3 | 29.3 | 6.4 | 2.7 |
+| k = 30 | 89.6 | 84.8 | **65.5** | 30.1 | 8.7 |
+| k = 100 | 92.3 | 81.4 | 63.2 | 43.1 | **22.7** |
+| k = 200 | **93.6** | 77.2 | 59.2 | **48.7** | 21.6 |
+
+| ccpd_base, oracle | 3–5 | 7–11 | 13–21 | 23–31 | 33–43 |
+|---|---|---|---|---|---|
+| k = 1 | 89.7 | 87.8 | 42.1 | 10.7 | 6.4 |
+| k = 30 | 89.7 | 90.6 | 72.4 | 58.4 | 32.9 |
+| k = 100 | 89.1 | 90.5 | 81.5 | 76.2 | 58.6 |
+| k = 200 | 88.3 | 91.3 | **84.0** | **80.6** | **62.8** |
+
+**The answer is both.** RL needs more iterations on large kernels, *and* on synthetic plates it is weak.
+- **Needs more iterations:** on 23–43 px kernels accuracy is still rising at k = 200, and k = 200 is the accuracy-best choice in 43–48% of oracle cells.
+- **Weak on synthetic:** pooled over pure motion, oracle RL reaches 70% against 98% for oracle Wiener. In the 13–21 px band its accuracy peaks at k = 30 and then falls, while PSNR keeps rising.
+- **On CCPD** oracle RL keeps improving through k = 200 and is the best oracle method overall (76.6% against 72–73%).
+- **With the blind PSF**, short smears degrade steadily as k grows (synthetic 3–5 px: 90% at k = 1 → 34% at k = 200). The estimated kernel is too long, so RL keeps deconvolving blur that is not there.
+
+### Real blur: captured ccpd_blur plates (blind only, no extra degradation)
+
+These are the 50 original `blur_imgs`. Accuracy is the character accuracy of the last 6 characters with the format rule. Changes are against the same plates unrestored (paired CI). Source: `real_blur.csv`, `real_blur_choices.csv`.
+
+- **Transfer** means the parameter selected on ccpd_base tuning plates (blind PSF, ×1, motion groups).
+- **In-domain** means the parameter selected on the 15 ccpd_blur tuning plates.
+
+| Subset | Method | Parameter (selected on) | Accuracy % [CI] | Change vs unrestored [CI] |
+|---|---|---|---|---|
+| all 50 | **unrestored** | — | **41.3 [33.0, 49.7]** | — |
+| all 50 | inverse | ε = 0.1 (transfer) | 4.0 [2.0, 6.3] | −37.3 [−46.0, −28.7] |
+| all 50 | inverse | ε = 1e-3 (in-domain) | 5.7 [3.7, 8.0] | −35.7 [−44.0, −27.0] |
+| all 50 | Wiener | K = 0.01 (transfer) | 9.3 [5.3, 14.0] | −32.0 [−41.3, −22.7] |
+| all 50 | Wiener | K = 0.1 (in-domain) | 22.7 [15.0, 30.3] | −18.7 [−28.0, −9.3] |
+| all 50 | CLS | λ = 0.1 (both) | 14.3 [8.7, 20.0] | −27.0 [−36.7, −17.3] |
+| all 50 | RL | k = 100 (transfer) | 9.7 [5.3, 14.7] | −31.7 [−41.0, −21.0] |
+| all 50 | RL | k = 1 (in-domain) | **47.0 [38.7, 55.3]** | **+5.7 [0.7, 10.7]** |
+| test 35 | **unrestored** | — | **41.4 [31.9, 51.4]** | — |
+| test 35 | inverse | transfer / in-domain | 4.3 / 4.8 | −37.1 / −36.7 |
+| test 35 | Wiener | transfer / in-domain | 7.6 / 21.9 | −33.8 / −19.5 [−30.5, −10.0] |
+| test 35 | CLS | both | 11.9 [7.1, 17.1] | −29.5 [−41.0, −19.0] |
+| test 35 | RL | transfer / in-domain | 8.6 / **47.1 [37.1, 57.1]** | −32.9 / **+5.7 [1.0, 11.0]** |
+
+**Transfer loss** (in-domain minus transfer, test 35, paired):
+- RL: 38.6 [27.1, 50.0];
+- Wiener: 14.3 [4.8, 23.8];
+- inverse: 0.5 [−2.9, 4.3];
+- CLS: 0 (the same pick).
+
+The PSNR-best and accuracy-best transfer picks coincide for every method.
+
+**Reading**
+- **Synthetic → real transfer fails.** Every parameter chosen on ccpd_base makes the captured plates worse, by 30–37 pts.
+- Even with in-domain selection, only RL k = 1 (one nearly neutral iteration) beats doing nothing, by +5.7 pts.
+- The in-domain picks sit at the "least restoration" edge of their grids (Wiener K = 0.1, CLS λ = 0.1, RL k = 1).
+- So captured CCPD blur is not described well by the linear-motion kernel the estimator returns.
+- Silent rates *fall* on these plates (for example 4% against 12% unrestored), but only because the restored reads collapse into honest garbage.
+- The "all 50" in-domain rows include the 15 plates used for selection. The test-35 rows are the clean comparison, and they agree.
+
+### Line mode against character mode (segmentation errors separated)
+
+Character mode reads each plate as binarise → segment → one `--psm 10` read per glyph. It was run on the same test images as line mode, at the accuracy-best parameter (`line_vs_char.csv`, ×1). "Wrong segment count" means the segmenter did not find exactly 10 glyphs (synthetic only).
+
+| synthetic ×1 | line acc | char-mode acc | wrong segment count |
+|---|---|---|---|
+| clean | 100 (gate) | 96.9 | 15.5% |
+| unrestored | 31.2 | 19.0 | 85.7% |
+| oracle Wiener / CLS | 89.0 / 87.6 | 75.2 / 81.4 | 44.5% / 41.1% |
+| oracle inverse / RL | 81.7 / 55.7 | 68.9 / 51.5 | 48.7% / 63.9% |
+| blind (all four) | 52.5–63.5 | 43.5–51.0 | 74–78% |
+
+| ccpd_base ×1 | line acc | char-mode acc |
+|---|---|---|
+| clean | 90.9 (gate) | 74.0 |
+| unrestored | 34.9 | 19.1 |
+| oracle (four methods) | 73.6–77.9 | 43.6–54.9 |
+| blind (four methods) | 57.4–71.1 | 29.2–42.4 |
+
+On the 50 captured plates, character mode reads 1–7% for every arm.
+
+**Reading**
+- Character mode is lower than line mode in every arm.
+- The segmenter is the bottleneck. On restored synthetic plates 41–78% of images do not split into 10 glyphs (15% even on clean plates), against 74–78% for the blind arms.
+- So the errors that separate the methods in the line results are not segmentation artefacts. Line mode, which needs no segmentation, is the right primary metric.
+- Method rankings are the same in both modes, except that in character mode oracle CLS overtakes Wiener on synthetic.
+
+### Secondary: ccpd_blur grid rows, the "real + extra synthetic" stress test
+
+The grid's ccpd_blur rows add synthetic motion, defocus and noise *on top of* captured, already-blurred plates. They are a stress test, not a real-data result:
+- unrestored reads score 7% (mixed) and 30% (pure motion) at ×1;
+- the best blind method (RL) reaches 18% and 32%.
+
+### Surprises
+
+1. **RL is the weakest oracle method on synthetic plates (55% pooled) but the strongest on CCPD (77%).** PSNR does not reveal this: RL's PSNR keeps rising with k while synthetic accuracy falls past k ≈ 30.
+2. **On synthetic pure motion at high BSNR, the blind PSF beats the oracle**, by up to 10 pts for RL at 40 dB.
+3. **Grid edges bind** (`grid_edges.csv`):
+   - accuracy-best inverse ε = 0.1 in 77–98% of cells;
+   - blind Wiener and CLS at 0.1 in 44–57% of cells;
+   - RL k = 200 in 43–48% of oracle cells.
+   - So the optima for inverse, the blind arms and RL on long kernels lie outside the grids. Results for those arms are lower bounds.
+4. **Ashish's deployable inverse (ε = 1e-12) gives 1–2% accuracy**: it is the collapsed end of the sweep. The deployable Wiener and CLS settings are 2–7 pts below accuracy-best.
+5. **Restoration hurts calibration on CCPD** (ECE 0.15 → 0.29–0.43), even while it recovers 68–80% of the gap to the clean ceiling with the oracle PSF.
