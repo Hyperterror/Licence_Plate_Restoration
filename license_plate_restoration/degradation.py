@@ -251,11 +251,12 @@ def measure_bsnr(clean: np.ndarray, noisy: np.ndarray) -> float:
 def effective_psf(psf: np.ndarray, factor: int) -> np.ndarray:
     """Return the blur kernel as seen by an image decimated by ``factor``.
 
-    Block-mean decimation is itself a filter (a ``factor x factor`` box followed
-    by picking every ``factor``-th sample).  Filtering with ``psf`` and then
-    decimating is equivalent to filtering with ``psf * box`` and decimating, so
-    the kernel that belongs to the *low-resolution* image is
-    ``decimate(psf * box)``.  It is renormalised to sum to 1.
+    Block-mean decimation ``D`` is a ``factor x factor`` box followed by keeping
+    one sample per block.  The low-resolution kernel is the response of
+    ``D(h * .)`` to one low-resolution pixel: a ``factor x factor`` block of
+    unit mass, aligned with the decimation cells, is blurred with ``psf`` at
+    full resolution and block-averaged.  Because the block and the cells share
+    one grid, the response is centred on a low-resolution sample.
 
     Deconvolution of a decimated image must use this kernel, not the
     full-resolution one, otherwise the blur is modelled twice as wide as it is.
@@ -270,24 +271,49 @@ def effective_psf(psf: np.ndarray, factor: int) -> np.ndarray:
     Returns
     -------
     np.ndarray
-        ``float32`` kernel summing to 1.  Its centre is aligned to the nearest
-        low-resolution pixel (a half-pixel quantisation is possible).
+        ``float32`` kernel summing to 1, **odd-sized**
+        (``2 * ceil(r / factor) + 1`` per axis for a kernel of radius ``r``),
+        **centred** on its middle sample and **non-negative** (FFT round-off
+        below 0 is clipped).  No half-pixel re-centring is ever needed, which
+        keeps Richardson-Lucy's positivity assumption intact (review H1).
+
+    Notes
+    -----
+    The previous version returned ``downsample(blur_fft(psf, box))``: it
+    reflect-padded the kernel, cropped it to ``floor(N / 2)`` (even for half of
+    the grid's kernels, a 1x1 delta for a 3x3 defocus disc) and needed a
+    half-pixel phase ramp downstream.  See ``docs/code_review_team.md``
+    (H1, M2) for the measurements.
     """
-    psf = np.asarray(psf, dtype=np.float32)
+    kernel = np.asarray(psf, dtype=np.float64)
     factor = int(factor)
     if factor < 1:
         raise ValueError(f"factor must be >= 1, got {factor}")
-    if factor == 1 or psf.size == 1:
+    if factor == 1 or kernel.size == 1:
         # No decimation, or a 1x1 delta PSF: decimating a delta is a delta.
-        return psf.copy()
+        return kernel.astype(np.float32).copy()
 
-    box = np.full((factor, factor), 1.0 / (factor * factor), dtype=np.float32)
-    smoothed = blur_fft(psf, box)              # h * box, same shape
-    reduced = downsample(smoothed, factor)     # pick every factor-th sample
-    total = float(reduced.sum())
-    if total <= 0:
+    kh, kw = kernel.shape
+    ry, rx = kh // 2, kw // 2
+    hy, hx = -(-ry // factor), -(-rx // factor)            # ceil(r / factor)
+    ny, nx = 2 * hy + 1, 2 * hx + 1                         # low-res size, odd
+    canvas = np.zeros((ny * factor, nx * factor))
+    canvas[hy * factor:(hy + 1) * factor, hx * factor:(hx + 1) * factor] = 1.0
+
+    # Circular convolution on a canvas that already holds the whole support
+    # (hy * factor >= ry, hx * factor >= rx, so nothing wraps), kernel centre
+    # at the origin.
+    padded = np.zeros_like(canvas)
+    padded[:kh, :kw] = kernel
+    padded = np.roll(padded, (-ry, -rx), axis=(0, 1))
+    blurred = np.real(np.fft.ifft2(np.fft.fft2(canvas) * np.fft.fft2(padded)))
+
+    low = blurred.reshape(ny, factor, nx, factor).mean(axis=(1, 3))
+    low = np.maximum(low, 0.0)
+    total = float(low.sum())
+    if total <= 0.0:
         return np.array([[1.0]], dtype=np.float32)
-    return (reduced / total).astype(np.float32)
+    return (low / total).astype(np.float32)
 
 
 # --------------------------------------------------------------------------- #

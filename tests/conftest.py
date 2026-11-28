@@ -138,3 +138,20 @@ def binary_kernel_strategy(draw: st.DrawFn, max_size: int = 5) -> np.ndarray:
 def out_dir(tmp_path: Path) -> Path:
     """Per-test scratch directory for artifacts."""
     return tmp_path
+
+
+def even_x2_kernel(full: np.ndarray) -> np.ndarray:
+    """An even-sized, half-pixel-centred factor-2 kernel, built by hand.
+
+    ``degradation.effective_psf`` now always returns odd, centred kernels, but
+    the restoration functions still accept even-sized kernels from other
+    callers and must centre them correctly (``centre="auto"``).  The tests of
+    that handling use this input: a 2x2 box blur of ``full`` followed by 2x2
+    block averaging, cropped to ``floor(N / 2)`` -- even for about half of the
+    grid's kernels, centre of mass at ``(K - 1) / 2``.  It is a test input
+    only, not a second definition of the effective kernel.
+    """
+    from license_plate_restoration.degradation import blur_fft, downsample
+    box = np.full((2, 2), 0.25, dtype=np.float32)
+    kernel = downsample(blur_fft(np.asarray(full, dtype=np.float32), box), 2)
+    return (kernel / float(kernel.sum())).astype(np.float32)

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from conftest import float32_image_strategy
+from conftest import even_x2_kernel, float32_image_strategy
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -323,15 +323,15 @@ def test_response_rejects_an_invalid_psf() -> None:
 
 
 def test_response_accepts_stored_factor_two_kernels() -> None:
-    """Stored factor-2 kernels are even-sized and carry FFT round-off lobes.
+    """Even-sized kernels with FFT round-off lobes are accepted as-is.
 
-    ``run_degradation_grid`` stores ``effective_psf(combined, 2)``, whose size
-    is ``(L + r, L + r)`` -- even for about half of the grid -- with ~1e-17
-    negative weights.  Step 4 must consume those as-is instead of rejecting
-    half of the low-resolution dataset.
+    ``effective_psf`` now stores odd kernels (checked below), but a caller may
+    still pass an even-sized kernel carrying ~1e-17 negative weights (the
+    hand-built one here); the response must consume it instead of rejecting it.
     """
-    stored = effective_psf(combine_psfs(make_motion_psf(15, 8.0),
-                                        make_defocus_psf(3)), 2)
+    full = combine_psfs(make_motion_psf(15, 8.0), make_defocus_psf(3))
+    assert effective_psf(full, 2).shape == (19, 19)  # what the grid stores now
+    stored = even_x2_kernel(full)
 
     assert stored.shape == (18, 18)                  # even side, by construction
     assert float(stored.min()) < 0.0                 # round-off, not a real lobe

@@ -24,6 +24,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from conftest import even_x2_kernel
 from license_plate_restoration.degradation import blur_fft, downsample, effective_psf
 from license_plate_restoration.psf_builder import (
     combine_psfs,
@@ -75,8 +76,8 @@ def _stored_kernel(length: int, radius: int, angle: float = 20.0) -> tuple:
     return combined, effective_psf(combined, 2)
 
 
-def _reblur_displacement(combined, factor: int,
-                         mode: str) -> tuple[float, float]:
+def _reblur_displacement(combined, factor: int, mode: str,
+                         stored=None) -> tuple[float, float]:
     """Centroid error of a re-blurred reference, in pixels.
 
     ``observed`` is what the dataset stores: blur the plate, then decimate.
@@ -89,7 +90,8 @@ def _reblur_displacement(combined, factor: int,
         (48, 176), dtype=np.float32)
     observed = downsample(blur_fft(clean, combined), factor)
     reference = downsample(clean, factor)
-    stored = effective_psf(combined, factor)
+    if stored is None:
+        stored = effective_psf(combined, factor)
 
     recon = _circular_convolve(
         reference, psf_frequency_response(stored, observed.shape, centre=mode))
@@ -255,21 +257,23 @@ def test_inverse_filter_quotient_of_real_data_stays_hermitian() -> None:
                                             (11, 1), (3, 3)])
 def test_psf_centre_offset_follows_the_kernel_parity(length: int,
                                                      radius: int) -> None:
-    """Odd kernels are pixel-centred, even ones sit half a pixel off.
+    """Stored kernels are odd and pixel-centred; even ones sit half a pixel off.
 
-    ``effective_psf`` decimates with a 2x2 box, so the stored mass lands on
-    ``(K - 1) / 2``: an integer for an odd side, exactly between two samples
-    for an even one.
+    ``effective_psf`` responds to one low-resolution pixel aligned with the
+    decimation cells, so its mass is on the middle sample of an odd kernel of
+    side ``2 * ceil(r / 2) + 1``.  A hand-built even kernel (2x2 box, cropped to
+    ``floor(N / 2)``) has its mass at ``(K - 1) / 2``, between two samples.
     """
     combined, stored = _stored_kernel(length, radius)
-    offset_rows, offset_cols = psf_centre_offset(stored)
+    radius_full = combined.shape[0] // 2
+    assert stored.shape[0] == 2 * -(-radius_full // 2) + 1   # documented size rule
+    assert psf_centre_offset(stored) == (0.0, 0.0)
 
-    assert stored.shape[0] == length + radius          # documented size rule
-    if stored.shape[0] % 2 == 0:
+    even = even_x2_kernel(combined)
+    if even.shape[0] % 2 == 0:
+        offset_rows, offset_cols = psf_centre_offset(even)
         assert offset_rows == pytest.approx(-0.5, abs=1e-3)
         assert offset_cols == pytest.approx(-0.5, abs=1e-3)
-    else:
-        assert offset_rows == 0.0 and offset_cols == 0.0
 
 
 @pytest.mark.parametrize("length, radius", [(15, 3), (5, 3), (11, 1)])
@@ -282,11 +286,16 @@ def test_auto_centre_removes_the_stored_kernel_displacement(length: int,
     land on the same pixel; with the plain index rule it lands half a pixel
     up/left, which the linear phase ramp of ``centre="auto"`` removes.
     """
-    combined, stored = _stored_kernel(length, radius)
-    assert stored.shape[0] % 2 == 0                    # the case under audit
+    combined, _stored = _stored_kernel(length, radius)
+    # the stored (odd, centred) kernel: no displacement under either rule
+    for mode in ("auto", "pixel"):
+        rows, cols = _reblur_displacement(combined, 2, mode)
+        assert abs(rows) < 0.02 and abs(cols) < 0.02
 
-    auto_rows, auto_cols = _reblur_displacement(combined, 2, "auto")
-    pixel_rows, pixel_cols = _reblur_displacement(combined, 2, "pixel")
+    even = even_x2_kernel(combined)
+    assert even.shape[0] % 2 == 0                      # the even case under audit
+    auto_rows, auto_cols = _reblur_displacement(combined, 2, "auto", even)
+    pixel_rows, pixel_cols = _reblur_displacement(combined, 2, "pixel", even)
 
     assert abs(auto_rows) < 0.02 and abs(auto_cols) < 0.02
     assert pixel_rows == pytest.approx(-0.5, abs=0.02)
@@ -336,7 +345,8 @@ def test_centre_offset_tolerance_separates_the_two_families() -> None:
 
 def test_centre_correction_is_phase_only() -> None:
     """The ramp changes phase, never magnitude, and keeps the DC gain at 1."""
-    _, stored = _stored_kernel(15, 3)
+    combined, _ = _stored_kernel(15, 3)
+    stored = even_x2_kernel(combined)                  # even: the ramp applies
     auto = psf_frequency_response(stored, (48, 168))
     pixel = psf_frequency_response(stored, (48, 168), centre="pixel")
 

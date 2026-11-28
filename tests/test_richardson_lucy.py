@@ -21,7 +21,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from conftest import float32_image_strategy
+from conftest import even_x2_kernel, float32_image_strategy
 from license_plate_restoration.degradation import (
     add_noise,
     blur_fft,
@@ -341,10 +341,14 @@ def test_all_four_project_resolutions_work() -> None:
 
 
 def test_even_sized_psf_restores_without_half_pixel_shift() -> None:
-    """centre='auto' restores even-sized PSFs without half-pixel centroid shift."""
+    """The stored factor-2 kernel is odd and centred: RL restores it without a
+    half-pixel shift under either centring rule.  A hand-built even kernel
+    under the pixel rule is still half a pixel off (the reference case)."""
     full_kernel = combine_psfs(make_motion_psf(15, 20.0), make_defocus_psf(3))
-    stored_even = effective_psf(full_kernel, 2)
+    stored_even = even_x2_kernel(full_kernel)
     assert stored_even.shape[0] % 2 == 0
+    stored_odd = effective_psf(full_kernel, 2)
+    assert stored_odd.shape[0] % 2 == 1
 
     shape = (48, 168)
     clean = np.zeros(shape, dtype=np.float32)
@@ -355,8 +359,8 @@ def test_even_sized_psf_restores_without_half_pixel_shift() -> None:
     observed = downsample(blur_fft(full_clean, full_kernel), 2)
     ref_y, ref_x = _centroid(clean)
 
-    # Restoring with auto
-    out_auto = richardson_lucy_filter(observed, stored_even, iterations=15,
+    # Restoring with the stored (odd, centred) kernel
+    out_auto = richardson_lucy_filter(observed, stored_odd, iterations=15,
                                       centre="auto")
     auto_y, auto_x = _centroid(out_auto)
     auto_drift = np.sqrt((auto_y - ref_y) ** 2 + (auto_x - ref_x) ** 2)
