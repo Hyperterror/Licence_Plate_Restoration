@@ -377,14 +377,32 @@ def test_even_sized_psf_restores_without_half_pixel_shift() -> None:
 
 
 def test_asymmetric_kernel_preserves_conjugate_phase() -> None:
-    """Skewed kernel must use H* in back-projection; dropping conjugate fails."""
+    """Skewed kernel must use H* in back-projection; dropping conjugate fails.
+
+    centre="pixel": under "auto" the skewed kernel's off-centre mass gets a
+    sub-pixel phase ramp, which RL refuses (see the positivity-guard test).
+    """
     image = _textured()
     psf = _skewed()
-    response = psf_frequency_response(psf, image.shape)
+    response = psf_frequency_response(psf, image.shape, centre="pixel")
     degraded = _circular_blur(image, response)
 
-    out = richardson_lucy_filter(degraded, psf, iterations=15)
+    out = richardson_lucy_filter(degraded, psf, iterations=15, centre="pixel")
     assert _rmse(image, out, 6) < _rmse(image, degraded, 6)
+
+
+def test_positivity_guard_refuses_negative_lobed_operators() -> None:
+    """A sub-pixel re-centring ramp gives the operator negative lobes; RL
+    would collapse to an all-zero image, so it refuses them with a clear
+    error.  Odd, centred kernels (all stored kernels) are unaffected."""
+    image = _textured()
+    full = combine_psfs(make_motion_psf(15, 20.0), make_defocus_psf(3))
+    with pytest.raises(ValueError, match="non-negative blur operator"):
+        richardson_lucy_filter(image, even_x2_kernel(full), iterations=1)
+    with pytest.raises(ValueError, match="non-negative blur operator"):
+        richardson_lucy_filter(image, _skewed(), iterations=1)
+    out = richardson_lucy_filter(image, effective_psf(full, 2), iterations=1)
+    assert np.all(np.isfinite(out))
 
 
 # --------------------------------------------------------------------------- #
