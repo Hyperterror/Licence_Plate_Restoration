@@ -1,0 +1,5 @@
+source,group,tune_plates
+ccpd_base,mixed,7
+ccpd_base,pure_motion,1
+synthetic,mixed,11
+synthetic,pure_motion,1
