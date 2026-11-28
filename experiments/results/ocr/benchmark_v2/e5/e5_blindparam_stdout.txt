@@ -1,0 +1,6 @@
+220 images, 6260 records to run
+  50/220 images, 13 s
+  100/220 images, 24 s
+  150/220 images, 41 s
+  200/220 images, 56 s
+  220/220 images, 63 s
