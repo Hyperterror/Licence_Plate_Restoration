@@ -25,3 +25,6 @@ Thumbs.db
 experiments/results/ocr/benchmark/results.csv
 experiments/results/ocr/benchmark/results_real.csv
 experiments/results/ocr/benchmark/char_results.csv
+experiments/results/ocr/benchmark/analysis/results_selected.csv
+# selected records: commit ONCE, force-added, when results are final (git add -f)
+experiments/results/ocr/benchmark/analysis/results_selected.csv.gz
