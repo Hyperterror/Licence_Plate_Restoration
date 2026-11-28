@@ -51,6 +51,12 @@ Final rerun (Phase 6 v2, after review H1):
 * extended grids: eps / K / lambda add 0.3 and 1.0; RL adds k = 300 and 500
   on long smears (half-length >= 6, i.e. smear >= 13 px) and on the captured
   plates (smear unknown).
+* unsharp masking (``sharpening.unsharp_mask``, the "effort level 1"
+  baseline): PSF-free, so ``psf_mode = "none"``, alpha in {0.5, 1, 2, 3} x
+  sigma in {1, 2, 3}; ``param_value = 10 * sigma + alpha``.
+* ``--factors`` / ``--only-methods`` restrict a run to part of the task set
+  (e.g. the x1 unsharp records while PR #2 is pending); the rest stays
+  "missing" and is computed by a later full run.
 
 Usage::
 
@@ -85,6 +91,13 @@ from license_plate_restoration.restoration import (
     wiener_filter,
     wiener_k_from_bsnr,
 )
+from license_plate_restoration.sharpening import (
+    UNSHARP_ALPHAS,
+    UNSHARP_SIGMAS,
+    decode_unsharp,
+    encode_unsharp,
+    unsharp_mask,
+)
 from license_plate_restoration.scoring import (
     DEFAULT_TAU,
     align,
@@ -110,6 +123,7 @@ GRIDS = {
 # v2 extension (the v1 optima sat on the upper grid edge, grid_edges.csv)
 EXTENSION = {"inverse": [0.3, 1.0], "wiener": [0.3, 1.0], "cls": [0.3, 1.0], "rl": [300, 500]}
 LONG_SMEAR_MIN_HALF_LENGTH = 6          # RL k = 300 / 500 only from smear >= 13 px
+UNSHARP_CODES = [encode_unsharp(a, s) for s in UNSHARP_SIGMAS for a in UNSHARP_ALPHAS]
 
 
 def grid_values(method: str, row: dict, extended: bool = True) -> list[float]:
@@ -253,6 +267,25 @@ def process_row(row: dict) -> list[dict]:
                 except Exception as exc:          # recorded, never silently dropped
                     rec["error"] = f"{type(exc).__name__}: {exc}"
                 records.append(rec)
+
+    # effort level 1: unsharp masking, no PSF
+    for code in UNSHARP_CODES:
+        if todo is not None and task_id("none", "unsharp", code) not in todo:
+            continue
+        rec = {**base, "psf_mode": "none", "method": "unsharp",
+               "param_name": "10*sigma+alpha", "param_value": float(code),
+               "is_deployable": False, "psf_version": ""}
+        try:
+            alpha, sigma = decode_unsharp(code)
+            start = time.perf_counter()
+            restored = unsharp_mask(image, alpha, sigma)
+            rec["restore_ms"] = (time.perf_counter() - start) * 1000.0
+            rec.update(metrics(restored))
+            rec.update(_ocr_fields(restored, source, factor, truth))
+            rec["runtime_ms"] = rec["restore_ms"]
+        except Exception as exc:
+            rec["error"] = f"{type(exc).__name__}: {exc}"
+        records.append(rec)
     return records
 
 
@@ -267,6 +300,7 @@ def expected_tasks(row: dict) -> set[str]:
             if method == "wiener" and not real:
                 values.append(wiener_k_from_bsnr(float(row["bsnr_db"])))
             tasks |= {task_id(mode, method, v) for v in values}
+    tasks |= {task_id("none", "unsharp", c) for c in UNSHARP_CODES}
     return tasks
 
 
@@ -345,6 +379,10 @@ def main() -> None:
                         help="CSV with a plate_id column: run only these plates")
     parser.add_argument("--estimate-only", action="store_true",
                         help="print the work to do (records per method) and exit")
+    parser.add_argument("--factors", type=int, nargs="+", default=None,
+                        help="only rows with these downsample factors")
+    parser.add_argument("--only-methods", nargs="+", default=None,
+                        help="only tasks of these methods (e.g. unsharp)")
     args = parser.parse_args()
     out = args.out if args.out.is_absolute() else ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
@@ -362,8 +400,11 @@ def main() -> None:
         log = log[log.plate_id.isin(keep)]
     if args.plates is not None:
         log = log[log.plate_id.isin(set(pd.read_csv(args.plates).plate_id))]
+    if args.factors is not None:
+        log = log[log.downsample_factor.isin(args.factors)]
 
-    if args.x2_kernel == "stored" and not args.real_blur:
+    if (args.x2_kernel == "stored" and not args.real_blur
+            and (log.downsample_factor == 2).any()):
         grid = pd.read_csv(DEGRADED / "degraded.csv")
         worst = check_stored_matches(grid, np.load(DEGRADED / "degraded.npz"))
         if worst > 1e-6:
@@ -379,6 +420,8 @@ def main() -> None:
     rows = []
     for row in log.to_dict("records"):
         missing = expected_tasks(row) - done.get(row["key"], set())
+        if args.only_methods is not None:
+            missing = {t for t in missing if t.split("|")[1] in args.only_methods}
         if missing:
             rows.append({**row, "_todo": missing, "_x2_kernel": args.x2_kernel})
     n_tasks = sum(len(r["_todo"]) for r in rows)

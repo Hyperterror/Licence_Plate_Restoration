@@ -37,3 +37,5 @@ experiments/results/ocr/benchmark_v2/analysis/results_selected.csv
 experiments/results/ocr/pilot_v2/results.csv
 experiments/results/ocr/pilot_v2/char_results.csv
 experiments/results/ocr/pilot_v2/analysis/results_selected.csv
+experiments/results/ocr/benchmark_v2/e5/e5_results.csv
+experiments/results/ocr/benchmark_v2/analysis_x1_prerun/results_selected.csv
