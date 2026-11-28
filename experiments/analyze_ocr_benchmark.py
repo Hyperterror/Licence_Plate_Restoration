@@ -38,7 +38,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.bootstrap import N_RESAMPLES, SEED, bootstrap_ci, paired_bootstrap_ci
-from experiments.run_ocr_benchmark import GRIDS
+from experiments.run_ocr_benchmark import GRIDS, UNSHARP_CODES
 from license_plate_restoration.scoring import (
     confusion_change,
     confusion_counts,
@@ -49,6 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OCR_DIR = ROOT / "experiments" / "results" / "ocr"
 BANDS = ([0, 2, 5, 10, 15, 21], ["3-5", "7-11", "13-21", "23-31", "33-43"])
 METHODS = ("inverse", "wiener", "cls", "rl")
+UNSHARP = "unsharp"          # effort level 1: PSF-free sharpening baseline
 MIN_GAP = 0.05          # gap recovered is reported only when clean - degraded >= 5 points
 # Selection is per group; a group with fewer tuning plates than this (per source)
 # is pooled with its sibling group, and the pooling is recorded.
@@ -293,7 +294,7 @@ def oracle_blind_matched(res: pd.DataFrame, sel: pd.DataFrame) -> pd.DataFrame:
     Both arms are scored at the same parameter value, chosen on tuning plates
     (a) by the oracle arm and (b) by the blind arm, per selection cell, so a
     gap cannot come from the two arms having picked different settings."""
-    rest = res[(res.method != "degraded") & (res.split == "test")
+    rest = res[res.method.isin(METHODS) & (res.split == "test")
                & (res.source != "ccpd_blur")
                & ~((res.method == "wiener") & res.is_deployable.astype(str).eq("True"))]
     cell = [c for c in CELL if c != "psf_mode"]
@@ -321,7 +322,7 @@ def oracle_blind_matched(res: pd.DataFrame, sel: pd.DataFrame) -> pd.DataFrame:
 
 def oracle_blind_curve(res: pd.DataFrame) -> pd.DataFrame:
     """E4 at every grid value: oracle minus blind, same parameter (test plates)."""
-    rest = res[(res.method != "degraded") & (res.split == "test")
+    rest = res[res.method.isin(METHODS) & (res.split == "test")
                & (res.source != "ccpd_blur")
                & ~((res.method == "wiener") & res.is_deployable.astype(str).eq("True"))]
     keys = ["source", "group", "downsample_factor", "method", "param_value"]
@@ -341,7 +342,7 @@ def oracle_blind_gap(chosen: pd.DataFrame) -> pd.DataFrame:
     """E4, secondary: oracle minus blind with each arm at ITS OWN accuracy-best
     parameter.  Can differ from the matched comparison purely through selection."""
     test = chosen[(chosen.split == "test") & (chosen.selection == "acc_best")
-                  & (chosen.source != "ccpd_blur")]
+                  & (chosen.source != "ccpd_blur") & chosen.method.isin(METHODS)]
     rows = []
     for k, d in test.groupby(["source", "group", "downsample_factor", "bsnr_db", "method"]):
         o = d[d.psf_mode == "oracle"].groupby("plate_id").char_acc.mean()
@@ -596,14 +597,17 @@ def load_real(out: Path) -> pd.DataFrame | None:
 def real_blur_tables(real: pd.DataFrame, res: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Captured ccpd_blur plates: transfer (ccpd_base tuning, blind, x1, pooled)
     vs in-domain (ccpd_blur tuning plates) parameter choice."""
-    base = res[(res.source == "ccpd_base") & (res.split == "tune") & (res.psf_mode == "blind")
+    base = res[(res.source == "ccpd_base") & (res.split == "tune")
+               & res.psf_mode.isin(["blind", "none"])
                & (res.downsample_factor == 1) & (res.selset == "motion")
                & (res.method != "degraded")
                # the BSNR-dependent deployable K does not exist for real plates
                & ~((res.method == "wiener") & res.is_deployable.astype(str).eq("True"))]
     real_tune = real[(real.split == "tune") & (real.method != "degraded")]
     choices = []
-    for method in METHODS:
+    for method in (*METHODS, UNSHARP):
+        if not (real_tune.method == method).any():
+            continue
         b = _best(base[base.method == method])
         r = real_tune[real_tune.method == method].groupby("param_value").char_acc.mean()
         choices.append({"method": method, "transfer_acc_best": b.acc_best,
@@ -710,7 +714,11 @@ def grid_edges(sel: pd.DataFrame) -> pd.DataFrame:
     A choice on the edge means the optimum may lie outside the grid."""
     rows = []
     for (source, mode, method), d in sel.groupby(["source", "psf_mode", "method"]):
-        grid = GRIDS[method][1]
+        if method == UNSHARP:           # edge on alpha (code = 10 * sigma + alpha)
+            d = d.assign(psnr_best=d.psnr_best % 10, acc_best=d.acc_best % 10)
+            grid = [0.5, 3.0]
+        else:
+            grid = GRIDS[method][1]
         for crit in ("psnr_best", "acc_best"):
             v = d[crit].astype(float)
             rows.append({"source": source, "psf_mode": mode, "method": method,
@@ -720,12 +728,86 @@ def grid_edges(sel: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def e9_heatmap(chosen: pd.DataFrame, res: pd.DataFrame) -> pd.DataFrame:
+    """E9: x1 test accuracy over smear band x BSNR (motion groups): unrestored,
+    and the best method (highest mean accuracy-best accuracy) with the true
+    and with the estimated kernel, per source."""
+    test = chosen[(chosen.split == "test") & (chosen.selection == "acc_best")
+                  & (chosen.downsample_factor == 1) & (chosen.selset == "motion")
+                  & chosen.method.isin(METHODS)]
+    deg = res[(res.method == "degraded") & (res.split == "test")
+              & (res.downsample_factor == 1) & (res.selset == "motion")]
+    rows = []
+    for source in ("synthetic", "ccpd_base"):
+        arms = [("no restoration", "", deg[deg.source == source])]
+        for mode in ("oracle", "blind"):
+            d = test[(test.source == source) & (test.psf_mode == mode)]
+            if d.empty:
+                continue
+            best = d.groupby("method").char_acc.mean().idxmax()
+            label = "true kernel" if mode == "oracle" else "estimated kernel"
+            arms.append((label, best, d[d.method == best]))
+        for arm, method, d in arms:
+            for (band, bsnr), g in d.groupby(["band", "bsnr_db"]):
+                rows.append({"source": source, "arm": arm, "method": method, "band": band,
+                             "bsnr_db": bsnr, "acc": g.char_acc.mean(),
+                             "plates": g.plate_id.nunique()})
+    return pd.DataFrame(rows)
+
+
+def fig_e9(table: pd.DataFrame, figdir: Path, label: str = "") -> Path:
+    plt = _plt()
+    from matplotlib.colors import LinearSegmentedColormap
+    # sequential, one hue (blue ramp 100 -> 700 of the reference palette)
+    cmap = LinearSegmentedColormap.from_list(
+        "blue_seq", ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95",
+                     "#0d366b"])
+    bands, bsnrs = BANDS[1], [40.0, 30.0, 25.0, 20.0]
+    arms = ["no restoration", "true kernel", "estimated kernel"]
+    sources = [s for s in ("synthetic", "ccpd_base") if s in set(table.source)]
+    fig, axes = plt.subplots(len(sources), 3, figsize=(11, 3.3 * len(sources)),
+                             squeeze=False)
+    for i, source in enumerate(sources):
+        for j, arm in enumerate(arms):
+            ax = axes[i, j]
+            d = table[(table.source == source) & (table.arm == arm)]
+            grid = np.full((len(bsnrs), len(bands)), np.nan)
+            for r in d.itertuples():
+                if r.band in bands and float(r.bsnr_db) in bsnrs:
+                    grid[bsnrs.index(float(r.bsnr_db)), bands.index(r.band)] = r.acc * 100
+            ax.imshow(grid, cmap=cmap, vmin=0, vmax=100, aspect="auto")
+            for (y, x), v in np.ndenumerate(grid):
+                if v == v:
+                    ax.text(x, y, f"{v:.0f}", ha="center", va="center", fontsize=8,
+                            color="#ffffff" if v >= 62 else INK)
+            ax.set_xticks(range(len(bands)), bands, fontsize=8, color=INK_MUTED)
+            ax.set_yticks(range(len(bsnrs)), [f"{b:.0f}" for b in bsnrs], fontsize=8,
+                          color=INK_MUTED)
+            for spine in ax.spines.values():
+                spine.set_visible(False)
+            method = d.method.iloc[0] if len(d) and d.method.iloc[0] else ""
+            title = arm + (f" ({method})" if method else "")
+            ax.set_title(f"{source}: {title}", fontsize=9, color=INK)
+            if j == 0:
+                ax.set_ylabel("BSNR (dB)", fontsize=9, color=INK)
+            if i == len(sources) - 1:
+                ax.set_xlabel("smear (px)", fontsize=9, color=INK)
+    tag = f" [{label}]" if label else ""
+    fig.suptitle("E9: character accuracy (%) by smear and noise, x1, motion groups, "
+                 f"test plates{tag}", fontsize=10, color=INK)
+    fig.tight_layout()
+    path = figdir / "e9_blur_noise_heatmap.png"
+    fig.savefig(path, dpi=140)
+    plt.close(fig)
+    return path
+
+
 def matched_records(res: pd.DataFrame, sel: pd.DataFrame, by: str = "oracle") -> pd.DataFrame:
     """Test records of both arms at the ``by`` arm's accuracy-best parameter.
 
     ``by="oracle"`` scores the blind arm off its own optimum (upper bound on the
     cost of blind estimation); ``by="blind"`` does the reverse (lower bound)."""
-    rest = res[(res.method != "degraded") & (res.split == "test")
+    rest = res[res.method.isin(METHODS) & (res.split == "test")
                & (res.source != "ccpd_blur")
                & ~((res.method == "wiener") & res.is_deployable.astype(str).eq("True"))]
     cell = [c for c in CELL if c != "psf_mode"]
@@ -780,7 +862,8 @@ def headlines(chosen: pd.DataFrame, res: pd.DataFrame, sel: pd.DataFrame) -> pd.
                                  & matched.downsample_factor.isin(factors)]
                     o = mt[mt.psf_mode == "oracle"].groupby("plate_id").char_acc.mean()
                     b = mt[mt.psf_mode == "blind"].groupby("plate_id").char_acc.mean()
-                    q = paired_bootstrap_ci(o, b)
+                    q = (paired_bootstrap_ci(o, b) if len(o) and len(b)
+                         else (np.nan, np.nan, np.nan, 0))
                     name = f"Q2_matched_at_{by}_param{label}"
                     row[name] = q[0]
                     row[f"{name}_lo"], row[f"{name}_hi"] = q[1], q[2]
@@ -790,7 +873,31 @@ def headlines(chosen: pd.DataFrame, res: pd.DataFrame, sel: pd.DataFrame) -> pd.
                 row[f"Q3_silent_change_{mode}"] = q3[0]
                 row[f"Q3_{mode}_lo"], row[f"Q3_{mode}_hi"] = q3[1], q3[2]
             row["Q3_silent_unrestored"] = deg_sil.mean()
+            # effort level 1: does this deconvolution method beat unsharp masking?
+            u = t[(t.method == UNSHARP) & (t.selection == "acc_best")]
+            u_acc = u.groupby("plate_id").char_acc.mean()
+            for mode in ("oracle", "blind"):
+                q = (paired_bootstrap_ci(per(mode, "acc_best"), u_acc) if len(u_acc)
+                     else (np.nan, np.nan, np.nan, 0))
+                row[f"{mode}_minus_unsharp"] = q[0]
+                row[f"{mode}_minus_unsharp_lo"], row[f"{mode}_minus_unsharp_hi"] = q[1], q[2]
             rows.append(row)
+        u = t[(t.method == UNSHARP) & (t.selection == "acc_best")]
+        if len(u):
+            u_acc = u.groupby("plate_id").char_acc.mean()
+            u_sil = u.assign(s=u.outcome_line == "silent").groupby("plate_id").s.mean()
+            m, lo, hi = bootstrap_ci(u_acc)
+            q3 = paired_bootstrap_ci(u_sil, deg_sil)
+            qd = paired_bootstrap_ci(u_acc, dg.groupby("plate_id").char_acc.mean())
+            rows.append({"source": source, "method": "unsharp (effort level 1)",
+                         "unsharp_acc": m, "unsharp_acc_lo": lo, "unsharp_acc_hi": hi,
+                         "unsharp_minus_unrestored": qd[0],
+                         "unsharp_minus_unrestored_lo": qd[1],
+                         "unsharp_minus_unrestored_hi": qd[2],
+                         "Q3_silent_unsharp": u_sil.mean(),
+                         "Q3_silent_change_unsharp": q3[0],
+                         "Q3_unsharp_lo": q3[1], "Q3_unsharp_hi": q3[2],
+                         "Q3_silent_unrestored": deg_sil.mean(), "plates": q3[3]})
     return pd.DataFrame(rows)
 
 
@@ -798,13 +905,21 @@ def headlines(chosen: pd.DataFrame, res: pd.DataFrame, sel: pd.DataFrame) -> pd.
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--factors", type=int, nargs="+", default=None,
+                        help="analyse only these downsample factors (e.g. 1 while x2 waits)")
+    parser.add_argument("--analysis-dir", default="analysis",
+                        help="output folder name under --out")
+    parser.add_argument("--label", default="",
+                        help="tag added to figure titles, e.g. 'pre-rerun'")
     args = parser.parse_args()
     out = args.out if args.out.is_absolute() else ROOT / args.out
-    adir = out / "analysis"
+    adir = out / args.analysis_dir
     figdir = adir / "figures"
     figdir.mkdir(parents=True, exist_ok=True)
 
     res, clean, errors = load(out)
+    if args.factors is not None:
+        res = res[res.downsample_factor.isin(args.factors)].copy()
     print(f"{len(res)} records ({res.plate_id.nunique()} plates: "
           f"{res[res.split == 'test'].plate_id.nunique()} test, "
           f"{res[res.split == 'tune'].plate_id.nunique()} tune); {len(errors)} errors")
@@ -829,6 +944,7 @@ def main() -> None:
         "rl_vs_iterations": rl_vs_iterations(res),
         "headlines": headlines(chosen, res, sel),
         "grid_edges": grid_edges(sel),
+        "e9_heatmap": e9_heatmap(chosen, res),
     }
     if real is not None:
         choices, real_table = real_blur_tables(real, res)
@@ -859,7 +975,8 @@ def main() -> None:
     figs = (fig_e1(res, figdir) + [fig_e4(tables["e4_oracle_blind_matched"], figdir)]
             + fig_e6_outcomes(chosen, res, figdir)
             + [fig_e6_reliability(chosen, res, best, figdir),
-               fig_rl_iterations(tables["rl_vs_iterations"], figdir)])
+               fig_rl_iterations(tables["rl_vs_iterations"], figdir),
+               fig_e9(tables["e9_heatmap"], figdir, args.label)])
     print("figures:", ", ".join(p.name for p in figs))
     print(f"fallback levels used in selection: {sel.fallback_level.value_counts().to_dict()}")
     pooled = sel[sel.selgroup.isin(POOLED)]
