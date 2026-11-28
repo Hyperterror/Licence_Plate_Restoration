@@ -9,6 +9,13 @@ plate's selection cell:
 * angle ``theta + d``, ``d`` in {+-2, +-5, +-10, +-15} degrees;
 * ``d = 0`` (the true kernel) as the paired reference.
 
+Two parameter sources are run side by side (``--param-sources``):
+
+* ``oracle``: each method's accuracy-best value of the *true-kernel* arm
+  (lightly regularised, best when the kernel is right);
+* ``blind``: the accuracy-best value of the *estimated-kernel* arm (more
+  regularised), which trades accuracy at the correct kernel for robustness.
+
 Results are cached per record (``key|method|kind|delta|param``) in
 ``<out>/e5/e5_results.csv``; after the final rerun the same command, pointed at
 the final ``analysis`` folder, computes only records whose selected parameter
@@ -102,42 +109,54 @@ def process_row(job: dict) -> list[dict]:
     return out
 
 
-def selected_params(adir: Path) -> pd.DataFrame:
-    """Oracle-arm accuracy-best value per x1 pure-motion selection cell."""
+PARAM_SOURCES = ("oracle", "blind")
+
+
+def selected_params(adir: Path, param_source: str = "oracle") -> pd.DataFrame:
+    """Accuracy-best value of the ``param_source`` arm (``oracle`` = true kernel,
+    ``blind`` = estimated kernel) per x1 pure-motion selection cell."""
     sel = pd.read_csv(adir / "selected_parameters.csv")
-    sel = sel[(sel.psf_mode == "oracle") & sel.method.isin(METHODS)
+    sel = sel[(sel.psf_mode == param_source) & sel.method.isin(METHODS)
               & (sel.downsample_factor == 1)
               & sel.selgroup.isin(["pure_motion", "motion"])]
     return sel[["source", "selgroup", "method", "bsnr_db", "band", "acc_best"]]
 
 
-def build_jobs(adir: Path, path: Path) -> list[dict]:
+def cell_picks(adir: Path, param_source: str) -> dict:
+    """(source, method, bsnr, band) -> selected value; the pure_motion cell wins
+    over a pooled "motion" cell when both exist."""
+    picks = {}
+    for r in selected_params(adir, param_source).itertuples():
+        k = (r.source, r.method, float(r.bsnr_db), r.band)
+        if r.selgroup == "pure_motion" or k not in picks:
+            picks[k] = float(r.acc_best)
+    return picks
+
+
+def build_jobs(adir: Path, path: Path,
+               param_sources: tuple[str, ...] = PARAM_SOURCES) -> list[dict]:
     log = pd.read_csv(DEGRADED / "degraded.csv").merge(load_splits(), on="plate_id")
     log["source"] = log.plate_id.str.rsplit("_", n=1).str[0]
     log = log[(log.downsample_factor == 1) & (log.split == "test")
               & log.source.isin(["synthetic", "ccpd_base"])
               & (log.blur_length > 0) & (log.defocus_radius == 0)].copy()
     log["band"] = pd.cut(log.blur_length.astype(int), BANDS[0], labels=BANDS[1]).astype(str)
-    sel = selected_params(adir)
-    # per-group selection: pure_motion has its own cells unless it was pooled
-    picks = {}
-    for r in sel.itertuples():
-        k = (r.source, r.method, float(r.bsnr_db), r.band)
-        if r.selgroup == "pure_motion" or k not in picks:
-            picks[k] = float(r.acc_best)
+    picks_by = {ps: cell_picks(adir, ps) for ps in param_sources}
     done = set(pd.read_csv(path, usecols=["task_id", "error"], keep_default_na=False)
                .query("error == ''").task_id) if path.exists() else set()
     jobs = []
     for r in log.to_dict("records"):
-        tasks = []
-        for method in METHODS:
-            value = picks.get((r["source"], method, float(r["bsnr_db"]), r["band"]))
-            if value is None or value != value:
-                continue
-            for kind, delta in perturbations(int(r["blur_length"])):
-                tid = task_id(r["key"], method, kind, delta, value)
-                if tid not in done:
-                    tasks.append((method, value, kind, delta, tid))
+        tasks, seen = [], set()
+        for picks in picks_by.values():
+            for method in METHODS:
+                value = picks.get((r["source"], method, float(r["bsnr_db"]), r["band"]))
+                if value is None or value != value:
+                    continue
+                for kind, delta in perturbations(int(r["blur_length"])):
+                    tid = task_id(r["key"], method, kind, delta, value)
+                    if tid not in done and tid not in seen:
+                        seen.add(tid)
+                        tasks.append((method, value, kind, delta, tid))
         if tasks:
             jobs.append({**r, "tasks": tasks})
     return jobs
@@ -157,27 +176,12 @@ def analyze(out: Path, adir: Path) -> None:
     res = pd.read_csv(e5dir / "e5_results.csv", keep_default_na=False, low_memory=False)
     res = res[res.error == ""].copy()
     res["char_acc"] = pd.to_numeric(res.char_acc)
-    # only records at the currently selected parameters (old ones stay cached)
-    jobs_sel = selected_params(adir)
-    current = set()
-    for r in jobs_sel.itertuples():
-        current.add((r.source, r.method, float(r.bsnr_db), r.band, float(r.acc_best)))
-    res = res[[(s, m, float(b), bd, float(v)) in current for s, m, b, bd, v in
-               zip(res.source, res.method, res.bsnr_db, res.band, res.param_value)]]
-
-    base = res[res.kind == "none"].set_index(["key", "method"]).char_acc
-    rows = []
-    for (source, method, kind, delta), d in res[res.kind != "none"].groupby(
-            ["source", "method", "kind", "delta"]):
-        ref = base.reindex(list(zip(d.key, d.method))).to_numpy()
-        diff = pd.Series(d.char_acc.to_numpy() - ref, index=d.plate_id.to_numpy())
-        per_plate = diff.groupby(level=0).mean()
-        m, lo, hi = bootstrap_ci(per_plate)
-        rows.append({"source": source, "method": method, "kind": kind, "delta": float(delta),
-                     "acc_change": m, "lo": lo, "hi": hi, "plates": len(per_plate),
-                     "acc": d.char_acc.mean(), "acc_true_kernel": float(np.nanmean(ref))})
-    curves = pd.DataFrame(rows)
+    res["param_value"] = pd.to_numeric(res.param_value)
+    curves = pd.concat([curves_for(res, adir, ps) for ps in PARAM_SOURCES],
+                       ignore_index=True)
     curves.to_csv(e5dir / "e5_curves.csv", index=False)
+    tradeoff(curves).to_csv(e5dir / "e5_tradeoff.csv", index=False)
+    print(tradeoff(curves).to_string(float_format=lambda v: f"{v:.3f}"))
 
     # blind estimator error on the same images (from the benchmark records)
     bench = pd.read_csv(out / "results.csv", usecols=["key", "blur_length", "angle",
@@ -193,7 +197,8 @@ def analyze(out: Path, adir: Path) -> None:
     # "accurate enough": the largest |d| at which the mean accuracy change stays
     # within 5 pts on both sides, and the share of blind estimates inside it
     summary = []
-    for (source, method, kind), c in curves.groupby(["source", "method", "kind"]):
+    for (source, method, kind), c in curves[curves.param_source == "oracle"].groupby(
+            ["source", "method", "kind"]):
         tol = 0.0
         for a in sorted(set(c.delta.abs())):
             both = c[c.delta.abs() == a]
@@ -212,6 +217,42 @@ def analyze(out: Path, adir: Path) -> None:
     print(pd.DataFrame(summary).to_string(float_format=lambda v: f"{v:.3f}"))
 
 
+def curves_for(res: pd.DataFrame, adir: Path, param_source: str) -> pd.DataFrame:
+    """Paired accuracy change vs the unperturbed kernel, at ``param_source``'s values."""
+    picks = cell_picks(adir, param_source)
+    want = np.array([picks.get((s, m, float(b), bd)) == float(v) for s, m, b, bd, v in
+                     zip(res.source, res.method, res.bsnr_db, res.band, res.param_value)])
+    d0 = res[want]
+    base = d0[d0.kind == "none"].set_index(["key", "method"]).char_acc
+    rows = []
+    for (source, method, kind, delta), d in d0[d0.kind != "none"].groupby(
+            ["source", "method", "kind", "delta"]):
+        ref = base.reindex(list(zip(d.key, d.method))).to_numpy()
+        ok = np.isfinite(ref)
+        diff = pd.Series(d.char_acc.to_numpy()[ok] - ref[ok], index=d.plate_id.to_numpy()[ok])
+        per_plate = diff.groupby(level=0).mean()
+        m, lo, hi = bootstrap_ci(per_plate)
+        rows.append({"param_source": param_source, "source": source, "method": method,
+                     "kind": kind, "delta": float(delta), "acc_change": m, "lo": lo, "hi": hi,
+                     "plates": len(per_plate), "acc": d.char_acc.mean(),
+                     "acc_true_kernel": float(np.nanmean(ref))})
+    return pd.DataFrame(rows)
+
+
+def tradeoff(curves: pd.DataFrame) -> pd.DataFrame:
+    """Accuracy at the correct kernel vs the mean loss at |dL| = 1, 2 and |dtheta| = 5."""
+    rows = []
+    for (ps, source, method), c in curves.groupby(["param_source", "source", "method"]):
+        def loss(kind, a):
+            x = c[(c.kind == kind) & (c.delta.abs() == a)]
+            return float(x.acc_change.mean()) if len(x) else np.nan
+        rows.append({"source": source, "method": method, "param_source": ps,
+                     "acc_true_kernel": float(c.acc_true_kernel.iloc[0]),
+                     "change_length_1": loss("length", 1), "change_length_2": loss("length", 2),
+                     "change_angle_5": loss("angle", 5)})
+    return pd.DataFrame(rows).sort_values(["source", "method", "param_source"])
+
+
 def fig_e5(curves: pd.DataFrame, est: pd.DataFrame, source: str, path: Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -222,19 +263,23 @@ def fig_e5(curves: pd.DataFrame, est: pd.DataFrame, source: str, path: Path) -> 
                                              ("angle", "angle error (deg)", 17))):
         ax = axes[0, j]
         ax.axhline(0, color=INK_MUTED, linewidth=0.8)
-        for method in METHODS:
-            c = curves[(curves.kind == kind) & (curves.method == method)].sort_values("delta")
+        for method, ps in [(m, p) for m in METHODS for p in PARAM_SOURCES]:
+            c = curves[(curves.kind == kind) & (curves.method == method)
+                       & (curves.param_source == ps)].sort_values("delta")
             if c.empty:
                 continue
+            style = "-" if ps == "oracle" else "--"
             x = np.r_[c.delta[c.delta < 0], 0, c.delta[c.delta > 0]]
             y = np.r_[c.acc_change[c.delta < 0], 0, c.acc_change[c.delta > 0]] * 100
             lo = np.r_[c.lo[c.delta < 0], 0, c.lo[c.delta > 0]] * 100
             hi = np.r_[c.hi[c.delta < 0], 0, c.hi[c.delta > 0]] * 100
             col = METHOD_COLOURS[method]
-            ax.fill_between(x, lo, hi, color=col, alpha=0.15, linewidth=0)
-            ax.plot(x, y, color=col, linewidth=2, marker="o", markersize=4, label=method)
-            ax.annotate(method, (x[-1], y[-1]), xytext=(4, 0), textcoords="offset points",
-                        fontsize=8, color=INK_MUTED, va="center")
+            if ps == "oracle":
+                ax.fill_between(x, lo, hi, color=col, alpha=0.12, linewidth=0)
+            label = f"{method}, " + ("true-kernel param" if ps == "oracle"
+                                     else "estimated-kernel param")
+            ax.plot(x, y, color=col, linewidth=2, linestyle=style, marker="o",
+                    markersize=4 if ps == "oracle" else 3, label=label)
         ax.set_xlim(-lim, lim)
         ax.set_ylabel("accuracy change vs true kernel (pts)" if j == 0 else "",
                       fontsize=9, color=INK)
@@ -256,9 +301,10 @@ def fig_e5(curves: pd.DataFrame, est: pd.DataFrame, source: str, path: Path) -> 
             for side in ("top", "right"):
                 a.spines[side].set_visible(False)
             a.tick_params(colors=INK_MUTED, labelsize=8)
-    axes[0, 1].legend(frameon=False, fontsize=8)
+    axes[0, 1].legend(frameon=False, fontsize=7, loc="lower right")
     fig.suptitle(f"E5: wrong-kernel sensitivity, {source}, x1 pure motion, test "
-                 "(each method at its selected parameter)", fontsize=10, color=INK)
+                 "(solid: true-kernel parameter, dashed: estimated-kernel parameter)",
+                 fontsize=10, color=INK)
     fig.tight_layout()
     fig.savefig(path, dpi=140)
     plt.close(fig)
