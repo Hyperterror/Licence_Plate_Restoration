@@ -28,3 +28,12 @@ experiments/results/ocr/benchmark/char_results.csv
 experiments/results/ocr/benchmark/analysis/results_selected.csv
 # selected records: commit ONCE, force-added, when results are final (git add -f)
 experiments/results/ocr/benchmark/analysis/results_selected.csv.gz
+
+# Phase 6 v2: raw records (regenerable; seeded/benchmark files are large)
+experiments/results/ocr/benchmark_v2/results.csv
+experiments/results/ocr/benchmark_v2/results_real.csv
+experiments/results/ocr/benchmark_v2/char_results.csv
+experiments/results/ocr/benchmark_v2/analysis/results_selected.csv
+experiments/results/ocr/pilot_v2/results.csv
+experiments/results/ocr/pilot_v2/char_results.csv
+experiments/results/ocr/pilot_v2/analysis/results_selected.csv
