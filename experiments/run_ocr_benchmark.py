@@ -33,10 +33,24 @@ blur and noise) remain a secondary stress test.
 OCR is the line read only: the frozen OCR is greyscale (binarising lost
 accuracy at the gate), so there is no separate binarise step.
 
-Checkpointing: rows are written to ``results.csv`` as soon as they finish; a
-restart skips every key already present.  Restored images are not cached
-(8400 rows x 48 restorations would be ~50 GB); a crash loses only the rows in
-flight.
+Checkpointing is per **record** (key x PSF mode x method x parameter): a
+restart computes only the records missing from ``results.csv``.  Restored
+images are not cached (8400 rows x ~60 restorations would be ~60 GB); a crash
+loses only the rows in flight.
+
+Final rerun (Phase 6 v2, after review H1):
+
+* ``--x2-kernel``: the oracle kernel of factor-2 rows.  ``stored`` reads
+  ``<key>_psf`` (correct once the H1 fix is in ``degradation.effective_psf``
+  and ``degraded.npz`` is regenerated -- the run refuses to start otherwise);
+  ``centred`` computes the same kernel in ``experiments/kernels.py`` (pilot).
+  Every record carries ``psf_version``.
+* ``--seed-from OLD_RESULTS``: copies every still-valid record of an earlier
+  run into the new ``results.csv`` (everything except the factor-2 oracle
+  records, whose kernel changed), so only new work is computed.
+* extended grids: eps / K / lambda add 0.3 and 1.0; RL adds k = 300 and 500
+  on long smears (half-length >= 6, i.e. smear >= 13 px) and on the captured
+  plates (smear unknown).
 
 Usage::
 
@@ -56,6 +70,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from experiments.kernels import check_stored_matches, oracle_psf
 from experiments.run_stage8_benchmark import ORACLE_SEARCH_GRIDS, get_deployable_param
 from experiments.splits import load_splits
 from experiments.stage8_utils import compute_interior_psnr, compute_interior_ssim
@@ -92,6 +107,26 @@ GRIDS = {
     "cls": ("lambda", list(ORACLE_SEARCH_GRIDS["cls"])),
     "rl": ("iterations", RL_ITERATIONS),
 }
+# v2 extension (the v1 optima sat on the upper grid edge, grid_edges.csv)
+EXTENSION = {"inverse": [0.3, 1.0], "wiener": [0.3, 1.0], "cls": [0.3, 1.0], "rl": [300, 500]}
+LONG_SMEAR_MIN_HALF_LENGTH = 6          # RL k = 300 / 500 only from smear >= 13 px
+
+
+def grid_values(method: str, row: dict, extended: bool = True) -> list[float]:
+    """Swept values for one row (without the deployable Wiener K)."""
+    values = list(GRIDS[method][1])
+    if extended:
+        ext = EXTENSION[method]
+        if method == "rl":
+            length = int(row["blur_length"])
+            long_smear = length < 0 or length >= LONG_SMEAR_MIN_HALF_LENGTH  # <0: real plate
+            ext = ext if long_smear else []
+        values += ext
+    return [float(v) for v in values]
+
+
+def task_id(mode: str, method: str, value: float) -> str:
+    return f"{mode}|{method}|{float(value):.6g}"
 
 COLUMNS = [
     "key", "plate_id", "source", "split", "blur_length", "angle", "defocus_radius",
@@ -100,7 +135,7 @@ COLUMNS = [
     "word_min", "cer_line", "char_acc", "exact", "outcome_line", "pairs",
     "pred_char", "mean_char_conf", "cer_char",
     "est_half_length", "est_angle", "est_confidence", "restore_ms", "ocr_ms",
-    "runtime_ms", "error",
+    "runtime_ms", "error", "psf_version",
 ]
 
 _ARCHIVE = None
@@ -149,6 +184,11 @@ def _ocr_fields(image: np.ndarray, source: str, factor: int, truth: str) -> dict
 
 
 def process_row(row: dict) -> list[dict]:
+    """Records for one degraded image.  ``row["_todo"]`` (a set of task ids, see
+    :func:`task_id`; ``"none|degraded|nan"`` for the unrestored record) limits
+    the work to missing records; absent = everything."""
+    todo = row.get("_todo")
+    x2_kernel = row.get("_x2_kernel", "stored")
     key, source, factor = row["key"], row["source"], int(row["downsample_factor"])
     idx = int(row["plate_id"].rsplit("_", 1)[1])
     real = source == "ccpd_blur_real"
@@ -174,24 +214,31 @@ def process_row(row: dict) -> list[dict]:
         return {"psnr": compute_interior_psnr(img, reference, margin),
                 "ssim": compute_interior_ssim(img, reference, margin)}
 
-    degraded = {**base, "psf_mode": "none", "method": "degraded", "param_name": "",
-                "param_value": np.nan, "is_deployable": False, **metrics(image)}
-    if real:                     # no degraded_reads.csv entry for the captured plates
-        degraded.update(_ocr_fields(image, source, factor, truth))
-    records = [degraded]
+    records = []
+    if todo is None or task_id("none", "degraded", np.nan) in todo:
+        degraded = {**base, "psf_mode": "none", "method": "degraded", "param_name": "",
+                    "param_value": np.nan, "is_deployable": False, "psf_version": "",
+                    **metrics(image)}
+        if real:                 # no degraded_reads.csv entry for the captured plates
+            degraded.update(_ocr_fields(image, source, factor, truth))
+        records.append(degraded)
 
     # real plates: no BSNR, so no Stage 8 deployable setting
     deploy = {} if real else deployable_params(float(row["bsnr_db"]))
     modes = {"blind": est.psf} if source.startswith("ccpd_blur") else {
-        "oracle": _ARCHIVE[f"{key}_psf"], "blind": est.psf}
+        "oracle": oracle_psf(row, _ARCHIVE, x2_kernel), "blind": est.psf}
+    versions = {"blind": "estimated",
+                "oracle": "stored" if factor == 1 else f"x2_{x2_kernel}"}
     for mode, psf in modes.items():
-        for method, (pname, grid) in GRIDS.items():
-            values = list(grid)
+        for method, (pname, _grid) in GRIDS.items():
+            values = grid_values(method, row)
             if method == "wiener" and not real:
                 values.append(wiener_k_from_bsnr(float(row["bsnr_db"])))
             for i, value in enumerate(values):
+                if todo is not None and task_id(mode, method, value) not in todo:
+                    continue
                 rec = {**base, "psf_mode": mode, "method": method, "param_name": pname,
-                       "param_value": float(value),
+                       "param_value": float(value), "psf_version": versions[mode],
                        "is_deployable": bool(
                            not real
                            and np.isclose(value, deploy[method], rtol=1e-9, atol=0.0)
@@ -207,6 +254,51 @@ def process_row(row: dict) -> list[dict]:
                     rec["error"] = f"{type(exc).__name__}: {exc}"
                 records.append(rec)
     return records
+
+
+def expected_tasks(row: dict) -> set[str]:
+    """Every task id a complete v2 record set for this row contains."""
+    real = row["source"] == "ccpd_blur_real"
+    tasks = {task_id("none", "degraded", np.nan)}
+    modes = ("blind",) if row["source"].startswith("ccpd_blur") else ("oracle", "blind")
+    for mode in modes:
+        for method in GRIDS:
+            values = grid_values(method, row)
+            if method == "wiener" and not real:
+                values.append(wiener_k_from_bsnr(float(row["bsnr_db"])))
+            tasks |= {task_id(mode, method, v) for v in values}
+    return tasks
+
+
+def done_tasks(results: Path) -> dict[str, set[str]]:
+    """Task ids already in ``results`` (error-free records only), per key."""
+    if not results.exists():
+        return {}
+    d = pd.read_csv(results, usecols=["key", "psf_mode", "method", "param_value", "error"],
+                    keep_default_na=False, low_memory=False)
+    d = d[d.error.astype(str) == ""]
+    ids = [task_id(m, me, float(v) if v != "" else np.nan)
+           for m, me, v in zip(d.psf_mode, d.method, d.param_value)]
+    out: dict[str, set[str]] = {}
+    for k, t in zip(d.key, ids):
+        out.setdefault(k, set()).add(t)
+    return out
+
+
+def seed_results(old: Path, new: Path, keys: set[str]) -> int:
+    """Copy the still-valid records of an earlier run into ``new``.
+
+    Dropped: factor-2 oracle records (their kernel changes with H1) and
+    records with an error.  Kept records get ``psf_version`` filled in."""
+    d = pd.read_csv(old, keep_default_na=False, low_memory=False, dtype=str)
+    d = d[d.key.isin(keys) & (d.error == "")]
+    stale = (d.downsample_factor.astype(float) == 2) & (d.psf_mode == "oracle")
+    d = d[~stale].copy()
+    d["psf_version"] = np.where(d.psf_mode == "blind", "estimated",
+                                np.where(d.psf_mode == "oracle", "stored", ""))
+    d = d.reindex(columns=COLUMNS, fill_value="")
+    d.to_csv(new, index=False)
+    return len(d)
 
 
 def real_blur_rows(splits: pd.DataFrame) -> pd.DataFrame:
@@ -245,6 +337,14 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=20)
     parser.add_argument("--real-blur", action="store_true",
                         help="the 50 captured ccpd_blur plates, unmodified")
+    parser.add_argument("--x2-kernel", choices=("stored", "centred"), default="stored",
+                        help="oracle kernel at factor 2 (see module docstring)")
+    parser.add_argument("--seed-from", type=Path, default=None,
+                        help="earlier results CSV whose valid records are reused")
+    parser.add_argument("--plates", type=Path, default=None,
+                        help="CSV with a plate_id column: run only these plates")
+    parser.add_argument("--estimate-only", action="store_true",
+                        help="print the work to do (records per method) and exit")
     args = parser.parse_args()
     out = args.out if args.out.is_absolute() else ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
@@ -260,23 +360,48 @@ def main() -> None:
     elif args.limit:
         keep = log["plate_id"].drop_duplicates().iloc[:args.limit]
         log = log[log.plate_id.isin(keep)]
+    if args.plates is not None:
+        log = log[log.plate_id.isin(set(pd.read_csv(args.plates).plate_id))]
+
+    if args.x2_kernel == "stored" and not args.real_blur:
+        grid = pd.read_csv(DEGRADED / "degraded.csv")
+        worst = check_stored_matches(grid, np.load(DEGRADED / "degraded.npz"))
+        if worst > 1e-6:
+            raise SystemExit("stored x2 kernels are not the H1-fixed ones "
+                             f"(max diff {worst:.3g}); apply the fix and regenerate "
+                             "degraded.npz, or pass --x2-kernel centred")
 
     results = out / ("results_real.csv" if args.real_blur else "results.csv")
-    done: set[str] = set()
-    if results.exists():
-        done = set(pd.read_csv(results, usecols=["key"])["key"])
-    todo = log[~log.key.isin(done)]
-    print(f"{log.plate_id.nunique()} plates, {len(log)} rows; {len(done)} done, "
-          f"{len(todo)} to run", flush=True)
+    if args.seed_from is not None and not results.exists():
+        n = seed_results(args.seed_from, results, set(log.key))
+        print(f"seeded {n} reusable records from {args.seed_from}", flush=True)
+    done = done_tasks(results)
+    rows = []
+    for row in log.to_dict("records"):
+        missing = expected_tasks(row) - done.get(row["key"], set())
+        if missing:
+            rows.append({**row, "_todo": missing, "_x2_kernel": args.x2_kernel})
+    n_tasks = sum(len(r["_todo"]) for r in rows)
+    print(f"{log.plate_id.nunique()} plates, {len(log)} rows; "
+          f"{sum(len(v) for v in done.values())} records done, {n_tasks} to run "
+          f"in {len(rows)} rows", flush=True)
+    if args.estimate_only:
+        by = pd.Series([t.split("|")[1] + ("" if t.split("|")[1] != "rl"
+                                           else "_k" + t.split("|")[2])
+                        for r in rows for t in r["_todo"]]).value_counts()
+        by.rename("records").to_csv(out / "work_estimate.csv")
+        print(by.to_string())
+        return
 
     start = time.perf_counter()
+    todo = rows
+    new_file = not results.exists()
     with open(results, "a", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=COLUMNS, extrasaction="ignore")
-        if not done:
+        if new_file:
             writer.writeheader()
         with Pool(args.workers, initializer=_init) as pool:
-            for i, recs in enumerate(pool.imap_unordered(process_row,
-                                                          todo.to_dict("records"))):
+            for i, recs in enumerate(pool.imap_unordered(process_row, todo)):
                 writer.writerows(recs)
                 fh.flush()
                 if (i + 1) % 50 == 0 or i + 1 == len(todo):
@@ -284,8 +409,11 @@ def main() -> None:
                     print(f"  {i + 1}/{len(todo)} rows, {el:.0f} s "
                           f"({el / (i + 1):.2f} s/row wall)", flush=True)
     wall = time.perf_counter() - start
-    (out / "run_info.json").write_text(json.dumps(
-        {"rows_run": len(todo), "wall_s": wall, "workers": args.workers}, indent=2))
+    info = "run_info_real.json" if args.real_blur else "run_info.json"
+    (out / info).write_text(json.dumps(
+        {"rows_run": len(todo), "records_run": n_tasks, "wall_s": wall,
+         "workers": args.workers, "x2_kernel": args.x2_kernel,
+         "seed_from": str(args.seed_from) if args.seed_from else None}, indent=2))
     print(f"done: {len(todo)} rows in {wall:.0f} s")
 
 

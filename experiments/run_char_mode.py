@@ -13,6 +13,10 @@ Character mode (binarise -> segment -> one ``--psm 10`` read per glyph) is
 The restoration is recomputed (deterministic: same stored or estimated PSF,
 same parameter).  Rows are checkpointed to ``char_results.csv``.
 
+``--x2-kernel`` mirrors the line benchmark (factor-2 oracle kernel: ``stored``
+or ``centred``, review H1); ``--seed-from`` reuses an earlier
+``char_results.csv`` except its factor-2 oracle reads, whose kernel changed.
+
 Usage::
 
     python -m experiments.run_char_mode --out experiments/results/ocr/benchmark
@@ -29,6 +33,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from experiments.kernels import oracle_psf
 from experiments.run_ocr_benchmark import _restore
 from license_plate_restoration.degradation import downsample
 from license_plate_restoration.ocr import read_by_characters
@@ -102,7 +107,7 @@ def process_key(job: dict) -> list[dict]:
                     blind = blind if blind is not None else estimate_motion_psf(image).psf
                     psf = blind
                 else:
-                    psf = _ARCHIVE[f"{key}_psf"]
+                    psf = oracle_psf(job, _ARCHIVE, job.get("x2_kernel", "stored"))
                 img = _restore(method, image, psf, float(value))
             rec.update(_char_fields(img, source, factor, truth))
         except Exception as exc:
@@ -121,6 +126,8 @@ def build_jobs(adir: Path) -> list[dict]:
         if jid not in jobs:
             jobs[jid] = {"key": r.key, "plate_id": r.plate_id, "source": r.source,
                          "split": r.split, "downsample_factor": int(r.downsample_factor),
+                         "blur_length": r.blur_length, "angle": r.angle,
+                         "defocus_radius": r.defocus_radius,
                          "true_text": r.true_text, "kind": kind, "tasks": []}
         return jobs[jid]
 
@@ -150,10 +157,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=20)
+    parser.add_argument("--x2-kernel", choices=("stored", "centred"), default="stored")
+    parser.add_argument("--seed-from", type=Path, default=None,
+                        help="earlier char_results.csv; all but its x2 oracle reads are reused")
     args = parser.parse_args()
     out = args.out if args.out.is_absolute() else ROOT / args.out
     jobs = build_jobs(out / "analysis")
+    for j in jobs:
+        j["x2_kernel"] = args.x2_kernel
     path = out / "char_results.csv"
+    if args.seed_from is not None and not path.exists():
+        old = pd.read_csv(args.seed_from, keep_default_na=False, dtype=str)
+        stale = (old.downsample_factor.astype(float) == 2) & (old.psf_mode == "oracle")
+        old = old[~stale & (old.error == "")].reindex(columns=COLUMNS, fill_value="")
+        old.to_csv(path, index=False)
+        print(f"seeded {len(old)} character-mode reads from {args.seed_from}", flush=True)
     done = set(pd.read_csv(path, usecols=["task_id"]).task_id) if path.exists() else set()
     for j in jobs:
         j["tasks"] = [t for t in j["tasks"] if t[3] not in done]
