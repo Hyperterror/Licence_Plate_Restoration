@@ -1,0 +1,6 @@
+method,transfer_acc_best,transfer_psnr_best,indomain_acc_best,transfer_tune_rows,indomain_tune_plates
+inverse,0.1,0.3,1.0,3304.0,15
+wiener,0.01,0.01,1.0,3304.0,15
+cls,0.1,0.1,1.0,3304.0,15
+rl,100.0,100.0,1.0,4248.0,15
+unsharp,11.0,30.5,31.0,5664.0,15

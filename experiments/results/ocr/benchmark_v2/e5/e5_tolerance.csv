@@ -1,5 +1,5 @@
 source,method,kind,tolerance_5pts,blind_within_tolerance,blind_median_abs_err,images
-ccpd_base,cls,angle,0.0,0.0,0.610225093529948,156
+ccpd_base,cls,angle,2.0,0.7564102564102564,0.610225093529948,156
 ccpd_base,cls,length,0.0,0.7307692307692307,0.0,156
 ccpd_base,rl,angle,2.0,0.7564102564102564,0.610225093529948,156
 ccpd_base,rl,length,0.0,0.7307692307692307,0.0,156
