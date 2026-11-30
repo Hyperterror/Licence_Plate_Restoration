@@ -741,3 +741,37 @@ yet.**
 | `human_study_key/answer_key.csv` | The key: truth, version, method, parameter, frozen OCR read. |
 | `experiments/make_human_study.py` | Regenerates the material. |
 | `experiments/score_human_study.py` | Scores the returned sheets. |
+
+## Item 5: interactive demo
+
+`python -m demo.app` opens a matplotlib window. It runs offline from the repository and uses the
+local Tesseract.
+
+**What you can choose:**
+- the plate: synthetic, ccpd_base or captured;
+- the blur: motion half-length and angle, and defocus radius;
+- the BSNR;
+- the restoring kernel: true, estimated, or a disc for captured plates.
+
+**What each method's panel shows:**
+- its output;
+- PSNR, when a clean plate exists;
+- the frozen OCR read, the confidence c, and the outcome label (correct, honest or silent).
+
+**Parameters.** They are the frozen accuracy-best choices of the matching cell. Captured plates use
+the in-domain and disc-kernel choices.
+
+**Runs without a window:** `--save` writes a figure (`demo/README.md`). The computation path is
+tested; the window was exercised under a non-interactive backend only.
+
+**Takeaway.** This is a presentation aid, not an experiment. It produces no new numbers.
+
+**Example.** Synthetic plate 3, half-length 8, 30°, 30 dB, true kernel:
+
+| Image | Read |
+|---|---|
+| Unrestored | nothing |
+| Unsharp masking | nothing |
+| Wiener, CLS, RL | all correct (`UP63PP9350`) |
+
+Captured plate 5 with the R = 4 disc: CLS gives a **silent** wrong read (c = 88).
