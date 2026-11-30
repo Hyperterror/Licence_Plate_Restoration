@@ -42,3 +42,5 @@ experiments/results/ocr/benchmark_v2/analysis_x1_prerun/results_selected.csv
 
 # extended captured-plate sample: rebuilt from CCPD2019 by experiments.real_plates
 experiments/results/real_blur/ccpd_blur_real.npz
+experiments/results/ocr/benchmark_v2/e5/e5_fixed_k_results.csv
+experiments/results/ocr/benchmark_v2/real_disk/disk_results.csv
