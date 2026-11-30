@@ -1,0 +1,5 @@
+642064 records (1050 plates: 735 test, 315 tune); 0 errors
+figures: e1_inverse_synthetic_x1.png, e1_wiener_synthetic_x1.png, e1_cls_synthetic_x1.png, e1_rl_synthetic_x1.png, e4_oracle_blind_gap.png, e6_outcomes_synthetic.png, e6_outcomes_ccpd_base.png, e6_reliability_synthetic.png, rl_vs_iterations_synthetic_x1.png, e9_blur_noise_heatmap.png
+fallback levels used in selection: {0: 1944}
+selection groups: {'mixed': 920, 'pure_motion': 840, 'non_motion': 184} (184 of 1944 cells pooled: < 10 tuning plates)
+bootstrap: 1000 resamples over plates, seed 20261116

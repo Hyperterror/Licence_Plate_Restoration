@@ -1,0 +1,9 @@
+source,group,tune_plates
+ccpd_base,mixed,91
+ccpd_base,none,1
+ccpd_base,pure_defocus,1
+ccpd_base,pure_motion,27
+synthetic,mixed,148
+synthetic,none,1
+synthetic,pure_defocus,3
+synthetic,pure_motion,28
