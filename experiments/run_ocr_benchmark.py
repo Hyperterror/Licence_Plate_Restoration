@@ -453,6 +453,9 @@ def main() -> None:
                           f"({el / (i + 1):.2f} s/row wall)", flush=True)
     wall = time.perf_counter() - start
     info = "run_info_real.json" if args.real_blur else "run_info.json"
+    if not todo:  # a no-op invocation must not overwrite the record of the last real run
+        print("done: nothing to run (run info left unchanged)")
+        return
     (out / info).write_text(json.dumps(
         {"rows_run": len(todo), "records_run": n_tasks, "wall_s": wall,
          "workers": args.workers, "x2_kernel": args.x2_kernel,
