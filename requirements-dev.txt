@@ -1,0 +1,9 @@
+# Test / experiment-only dependencies. Never import these inside
+# license_plate_restoration/ (enforced by tests/test_integration.py).
+#   scipy, scikit-image : cross-checks in tests/ and statistics in experiments/
+#   pytesseract         : Python wrapper for the Tesseract OCR binary (step 6);
+#                         the binary itself (>= v4) must be installed separately.
+-r requirements.txt
+scipy==1.18.1
+scikit-image==0.26.0
+pytesseract==0.3.13

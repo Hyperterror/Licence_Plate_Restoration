@@ -25,21 +25,20 @@ implements all four of them:
   discrete Laplacian constraint operator;
 * :func:`richardson_lucy_filter` -- step 4.5's iterative maximum likelihood
   deconvolution, ``f^{(k+1)} = f^{(k)} \\odot H^T [g / (H f^{(k)})]``, with
-  exact adjoint back-projection, sub-pixel even-kernel alignment, and
-  non-negativity constraint.
+  exact adjoint back-projection, a positivity guard on the centred operator,
+  and non-negativity constraint.
 
 Inherited conventions (do not re-derive, do not change)
 -------------------------------------------------------
 * Images are grayscale ``float32`` in ``[0, 1]`` -- 0 is black (ink).
-* PSF kernels are centred on the middle pixel and sum to 1.  A kernel built by
-  ``psf_builder`` is also odd-sized, but a **stored** kernel is not always:
-  ``run_degradation_grid`` writes ``effective_psf(combined, factor)``, whose
-  size at ``factor == 2`` is ``(L + r, L + r)`` and therefore *even* whenever
-  ``L + r`` is even -- 556 of 1050 factor-2 outputs in a run with the grid's
-  own parameter ranges.  Those kernels also carry ``~1e-17`` negative lobes
-  from the FFT round-off inside ``effective_psf``.  So validation has to
-  tolerate an even side and round-off negatives, or step 4 would reject half
-  of the low-resolution dataset it is supposed to consume.
+* PSF kernels are centred on the middle pixel and sum to 1.  Kernels built by
+  ``psf_builder`` and the stored kernels written by ``run_degradation_grid``
+  (``effective_psf(combined, factor)``) are both odd-sized and non-negative:
+  since PR #2, ``effective_psf`` at ``factor == 2`` returns an odd
+  ``2 * ceil(r / 2) + 1`` kernel centred on its middle sample.  Validation
+  still tolerates an even side (``require_odd=False``) and ``~1e-17``
+  round-off negatives, so kernels from older archives and hand-built even
+  kernels keep working; ``centre="auto"`` handles their half-pixel offset.
 * ``<key>_psf`` in ``degraded.npz`` is already resolution-matched to its
   ``<key>_img``.  Consume it **as-is**; at ``downsample_factor == 2`` it is
   already about half as wide as the full-resolution kernel.
@@ -66,18 +65,25 @@ before any algorithm was written on top of it.
   a complex denominator by its modulus and rotates the floor onto the
   denominator's own phase, so an inverse filter keeps
   ``phase(G) - phase(H)``.
-* **Even kernels.**  ``effective_psf(combined, 2)`` puts the kernel's centre of
-  mass at ``(K - 1) / 2``, i.e. *between* two pixels when ``K`` is even.
-  Rolling by ``K // 2`` therefore leaves the mass half a pixel off the FFT
-  origin, and re-blurring the reference lands 0.490-0.503 px up/left of the
-  stored image (measured across the grid's parameter range).
-  :func:`psf_frequency_response` defaults to ``centre="auto"``, which removes
-  exactly that offset with a unit-modulus linear phase ramp; no stored kernel
-  is modified or regenerated.  Odd kernels are unaffected -- their mass sits on
-  ``K // 2`` already, so their response is bit-identical under both modes.
+* **Even kernels.**  An even-sided kernel (the pre-PR #2 factor-2 kernels,
+  or a hand-built one) has its centre of mass at ``(K - 1) / 2``, between two
+  pixels.  Rolling by ``K // 2`` leaves the mass half a pixel off the FFT
+  origin (re-blurring the reference landed 0.490-0.503 px up/left of the old
+  stored images).  :func:`psf_frequency_response` defaults to
+  ``centre="auto"``, which removes that offset with a unit-modulus linear
+  phase ramp.  Odd kernels -- every current stored kernel -- are unaffected:
+  their mass sits on ``K // 2``, so their response is bit-identical under both
+  modes.  The ramp turns an even kernel into a shifted sinc with negative
+  lobes, which is why :func:`richardson_lucy_filter` refuses it
+  (``docs/code_review_team.md``, H1).
 * **Taper.**  Every plate in ``plates.npz`` carries a uniform 8 px grey margin,
   so opposite edges are identical (measured seam jump 0.0000 on all 1050
-  images) and the only wrap step is noise (0.118 at 20 dB BSNR).  The ramp at
+  images) and the only wrap step is noise (0.118 at 20 dB BSNR).  The circular
+  model is therefore exact only for kernels up to 17 px (radius within the
+  margin).  The grid's kernels reach 53 px, and 73 % of the factor-1 rows have
+  kernels wider than 17 px; for those, the reflect-padded degradation
+  (``blur_fft``) and the circular restoration model differ near the frame
+  (``docs/code_review_team.md``, M1).  The ramp at
   the default width leaves the glyph strokes at ``W == 1`` and attenuates only
   the outermost dark frame rows of the drawing area.  Measured consequence: on
   this dataset the untapered arm is the *more* accurate one (the margin already
@@ -107,9 +113,9 @@ import numpy as np
 # PSF normalisation tolerance, matching ``psf_builder.psf_is_valid``.
 PSF_SUM_TOL = 1e-5
 
-# Negative-weight tolerance for a PSF.  ``effective_psf`` convolves through
-# ``blur_fft``, so the factor-2 kernels it writes hold ~1e-17 sized negative
-# lobes from float round-off; a genuinely negative kernel is many orders of
+# Negative-weight tolerance for a PSF.  FFT-built kernels can hold ~1e-17
+# sized negative values from float round-off (``effective_psf`` now clips them,
+# older archives did not); a genuinely negative kernel is many orders of
 # magnitude larger than this floor.
 PSF_NEGATIVE_TOL = 1e-6
 
@@ -143,8 +149,8 @@ DEFAULT_TAPER_PROFILE = "tukey"
 # Taper arm for :func:`inverse_filter`.  The global default above stays
 # ``tukey`` (the safe choice for input without a margin); this one follows the
 # measurement on *this* dataset.  Every plate carries a uniform 8 px margin, so
-# the circular model is already exact (wrap step 0.0000), and a ramp can then
-# only add model error exactly where ``|H|`` is small -- which the inverse
+# the circular model is exact for kernels up to 17 px (wrap step 0.0000), and a
+# ramp can then only add model error exactly where ``|H|`` is small -- which the inverse
 # filter multiplies.  Measured on a rendered plate, clean input: 7x7 motion
 # kernel 3.3e-5 RMS untapered vs 0.70 tapered; 51x51 (wider than the margin,
 # the case the ramp was meant for) 0.124 vs 0.647 at eps=1e-2.  Section 12.3 of
@@ -153,7 +159,7 @@ DEFAULT_INVERSE_TAPER = "none"
 
 # Centre convention for :func:`psf_frequency_response`.  ``auto`` removes the
 # sub-pixel gap between the kernel's centre of mass and index ``size // 2``
-# (0 px for an odd kernel, -0.5 px for an even stored one); ``pixel`` is the
+# (0 px for an odd kernel, -0.5 px for an even one); ``pixel`` is the
 # plain "index size // 2 is the origin" rule.
 CENTRE_MODES = ("auto", "pixel")
 DEFAULT_CENTRE_MODE = "auto"
@@ -161,8 +167,8 @@ DEFAULT_CENTRE_MODE = "auto"
 # A centre offset below this many pixels is treated as pixel-centred.  The two
 # populations are far apart and do not overlap: measured over 792 kernels,
 # every odd kernel built by psf_builder is within 0.0049 px of its middle
-# sample (rasterisation asymmetry) and every even factor-2 kernel is within
-# 0.0024 px of a full half pixel.  Snapping the small offsets to 0 keeps an odd
+# sample (rasterisation asymmetry) and every even pre-PR #2 factor-2 kernel was
+# within 0.0024 px of a full half pixel.  Snapping the small offsets to 0 keeps an odd
 # kernel's response bit-identical to ``centre="pixel"``.
 CENTRE_OFFSET_TOL = 0.05
 
@@ -304,10 +310,10 @@ def validate_psf(psf, name: str = "psf", tol: float = PSF_SUM_TOL,
     rescaling it here would break the "use the stored kernel as-is" contract.
     A kernel that misses the tolerance is an error for the caller to fix.
 
-    Two relaxations exist because the stored dataset needs them (see the module
-    docstring): weights down to ``-negative_tol`` are accepted as FFT
-    round-off, and ``require_odd=False`` accepts an even side, for which the
-    centre is taken at index ``size // 2``.
+    Two relaxations exist (see the module docstring): weights down to
+    ``-negative_tol`` are accepted as FFT round-off, and ``require_odd=False``
+    accepts an even side (older archives, hand-built kernels), for which the
+    centre is taken at index ``size // 2``.  Current stored kernels are odd.
 
     Parameters
     ----------
@@ -449,8 +455,8 @@ def psf_frequency_response(psf, image_shape, tol: float = PSF_SUM_TOL,
     ``h0`` is centred, ``H`` carries no linear phase ramp -- only the phase
     pattern of the blur itself.
 
-    An **even-sided** kernel has no exact centre pixel, and
-    ``effective_psf`` centres its mass at ``(K - 1) / 2``, i.e. between two
+    An **even-sided** kernel has no exact centre pixel; the pre-PR #2
+    ``effective_psf`` centred its mass at ``(K - 1) / 2``, i.e. between two
     samples.  Rolling by ``K // 2`` therefore leaves the mass ``0.5 px`` off
     the origin, which is a real spatial displacement: re-blurring the reference
     with such a response lands 0.490-0.503 px up/left of the stored image
@@ -463,8 +469,9 @@ def psf_frequency_response(psf, image_shape, tol: float = PSF_SUM_TOL,
     which shifts the response's phase and leaves ``|H|`` untouched.  An odd
     kernel is pixel-centred already -- every ``psf_builder`` kernel sits within
     0.005 px of its middle sample, below :data:`CENTRE_OFFSET_TOL` -- so its
-    response is bit-identical under both modes; the even stored kernels are a
-    full half pixel off, which is the case ``"auto"`` fixes.  Nothing here
+    response is bit-identical under both modes, and so is every current stored
+    kernel (odd since PR #2); an even kernel is a full half pixel off, which is
+    the case ``"auto"`` fixes.  Nothing here
     modifies or regenerates the stored kernel.
 
     Parameters
@@ -570,9 +577,9 @@ def psf_centre_offset(psf, tol: float = PSF_SUM_TOL) -> tuple[float, float]:
 
     Returns ``(offset_rows, offset_cols)`` in pixels.  It is ``(0.0, 0.0)``
     for every kernel whose mass is centred on the middle sample -- all
-    ``psf_builder`` kernels, and every odd-sided ``effective_psf`` output --
-    and ``(-0.5, -0.5)`` for the even-sided factor-2 kernels, whose mass sits
-    between two samples.  This is the quantity ``centre="auto"`` compensates,
+    ``psf_builder`` kernels, and every ``effective_psf`` output -- and
+    ``(-0.5, -0.5)`` for an even-sided kernel (such as the pre-PR #2 factor-2
+    kernels), whose mass sits between two samples.  This is the quantity ``centre="auto"`` compensates,
     exposed so step 4.2 and step 8 can report the alignment they ran with.
 
     Raises
@@ -770,8 +777,9 @@ def edge_taper_window(shape, width: int | None = None,
         ``"none"``
             the identity: no windowing at all.  The control arm -- a plate in
             ``plates.npz`` already carries a uniform 8 px margin, so on this
-            dataset the circular model is exact to round-off and *any* taper
-            can only add error (see the measurements in the docs).  Supplied
+            dataset the circular model is exact to round-off for kernels up
+            to 17 px and *any* taper can only add error there (see the
+            measurements in the docs).  Supplied
             so step 4.2 can run that ablation without a special case.
 
     Returns
@@ -858,9 +866,10 @@ def taper_edges(image, width: int | None = None,
 
     That argument is a *worst case*, not a description of ``plates.npz``: every
     plate there carries a uniform 8 px grey margin, so opposite edges are
-    identical and the measured wrap step is 0.0000 -- the window is insurance
-    for kernels wider than the margin, and only noise is left to suppress on
-    the ordinary cases.  See ``docs/restoration_foundation.md`` section 5.4 for
+    identical and the measured wrap step is 0.0000, so the circular model is
+    exact for kernels up to 17 px -- the window is insurance for kernels wider
+    than the margin (73 % of the factor-1 grid rows), and only noise is left
+    to suppress on the others.  See ``docs/restoration_foundation.md`` section 5.4 for
     the measurement, and ``profile="none"`` for the untapered control.
 
     It is a *pre-processing* step: :func:`taper_edges` runs before the
@@ -1182,10 +1191,10 @@ def inverse_filter(image, psf, eps: float = DEFAULT_EPS,
         modified.
     psf:
         The blur kernel that produced ``image``, consumed **as-is** (the
-        stored ``<key>_psf``).  Validated by :func:`validate_psf`; an even
-        side is accepted because half of the factor-2 stored kernels have one,
-        and ``centre="auto"`` handles the half-pixel convention that comes
-        with it.
+        stored ``<key>_psf``, odd-sized).  Validated by
+        :func:`validate_psf`; an even side is still accepted for older
+        archives and hand-built kernels, and ``centre="auto"`` handles the
+        half-pixel convention that comes with it.
     eps:
         Denominator floor: the smallest ``|H|`` the division is allowed to
         use.  For ``|H| <= eps`` the denominator is replaced by
@@ -1206,8 +1215,9 @@ def inverse_filter(image, psf, eps: float = DEFAULT_EPS,
         comparison are selectable per call.  ``profile="none"`` runs the
         filter on the raw image and is the default
         (:data:`DEFAULT_INVERSE_TAPER`) *because it was measured*: on this
-        dataset the 8 px margin already makes the circular model exact, so the
-        ramp can only add model error where ``|H|`` is small -- and the
+        dataset the 8 px margin already makes the circular model exact for
+        kernels up to 17 px, so the ramp can only add model error where
+        ``|H|`` is small -- and the
         inverse filter amplifies precisely that.  Measured on a rendered
         plate, clean input, 7x7 motion kernel: 3.3e-5 RMS untapered against
         0.70 tapered.  ``profile="tukey"`` remains one keyword away, and it is
@@ -1219,7 +1229,7 @@ def inverse_filter(image, psf, eps: float = DEFAULT_EPS,
         offset ``"auto"`` compensates.
     require_odd:
         Forwarded to :func:`validate_psf` for the kernel.  ``False`` (default)
-        accepts the even-sided stored kernels; ``True`` enforces the
+        also accepts even-sided kernels (older archives); ``True`` enforces the
         ``psf_builder`` contract and is what a hand-built kernel should use.
     tol:
         Absolute tolerance on ``sum(psf) == 1``.
@@ -1525,15 +1535,16 @@ def wiener_filter(image, psf, K: float | None = None, *,
         Forwarded to :func:`taper_edges`.  The default profile is
         ``DEFAULT_INVERSE_TAPER`` (``"none"``) for the measured reason in
         section 12.3: on this dataset the 8 px margin already makes the
-        circular model exact, so a ramp only adds border model error where
+        circular model exact for kernels up to 17 px, so a ramp only adds
+        border model error where
         ``|H|`` is small, and both filters amplify exactly that.
     centre:
         ``"auto"`` (default) or ``"pixel"``, forwarded to
         :func:`psf_frequency_response`; see :func:`psf_centre_offset` for the
         offset ``"auto"`` compensates.
     require_odd:
-        Forwarded to :func:`validate_psf`.  ``False`` (default) accepts the
-        even-sided stored kernels.
+        Forwarded to :func:`validate_psf`.  ``False`` (default) also accepts
+        even-sided kernels (older archives).
     tol:
         Absolute tolerance on ``sum(psf) == 1``.
 
@@ -1680,13 +1691,14 @@ def cls_filter(image, psf, regularization: float, *,
     width, fraction, profile:
         Forwarded to :func:`taper_edges`.  Default profile is
         :data:`DEFAULT_INVERSE_TAPER` (``"none"``) because plate images carry
-        an 8 px margin, making circular convolution exact.
+        an 8 px margin, making circular convolution exact for kernels up to
+        17 px.
     centre:
         ``"auto"`` (default) or ``"pixel"``, forwarded to
         :func:`psf_frequency_response`.
     require_odd:
-        Enforce odd-sized PSF convention.  Defaults to ``False`` to accept
-        stored even-sided factor-2 kernels.
+        Enforce odd-sized PSF convention.  Defaults to ``False`` to also
+        accept even-sided kernels (older archives).
     tol:
         Tolerance on ``sum(psf) == 1``.
 
@@ -1789,8 +1801,8 @@ def richardson_lucy_filter(image, psf, iterations: int = 30, *,
     :math:`H^T w` falls towards 0 at image borders, causing severe numerical
     division instability and inward-propagating artefacts.  Synthetic license
     plates carry an 8 px grey margin where circular convolution wrap is exact
-    (measured wrap step 0.0000), making spatial edge tapering both unnecessary
-    and detrimental.
+    for kernels up to 17 px (measured wrap step 0.0000), making spatial edge
+    tapering unnecessary there and detrimental throughout.
 
     **Forward and Adjoint Consistency.**  The inner-product identity
     :math:`\\langle Hx, y \\rangle = \\langle x, H^T y \\rangle` holds to machine
@@ -1839,11 +1851,12 @@ def richardson_lucy_filter(image, psf, iterations: int = 30, *,
         raises :exc:`ValueError`.
     centre:
         ``"auto"`` (default) or ``"pixel"``, forwarded to
-        :func:`psf_frequency_response`.  ``"auto"`` corrects sub-pixel shifts
-        for even-sized kernels.
+        :func:`psf_frequency_response`.  ``"auto"`` would re-centre an
+        even-sized kernel by half a pixel, which the positivity guard below
+        refuses; stored kernels are odd, so this only matters for old ones.
     require_odd:
-        Enforce odd-sized PSF convention.  Defaults to ``False`` to accept
-        stored even-sided factor-2 kernels.
+        Enforce odd-sized PSF convention.  Defaults to ``False`` to also
+        accept even-sided kernels (older archives).
     tol:
         Tolerance on ``sum(psf) == 1``.
 
@@ -1887,7 +1900,8 @@ def richardson_lucy_filter(image, psf, iterations: int = 30, *,
             "Spatial edge tapering violates the stationary Poisson convolution model "
             "g ~ Poisson(h * f) and creates severe boundary division instability in "
             "sensitivity normalisation (H^T W 1 -> 0). Plate images already feature "
-            "an 8 px margin where circular convolution wrap is exact."
+            "an 8 px margin where circular convolution wrap is exact for kernels "
+            "up to 17 px."
         )
     # Validate width/fraction parameters against taper contract with profile='none'
     _ = edge_taper_window(degraded.shape, width=width, fraction=fraction,

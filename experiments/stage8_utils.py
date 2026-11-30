@@ -547,19 +547,20 @@ def compute_paired_ttest_detailed(
                 "ci_95": [mean_d, mean_d],
             }
 
-    # Genuine two-sided paired Student t-test using SciPy
+    # Genuine two-sided paired Student t-test using SciPy.  Without SciPy there
+    # is no p-value or CI; fail loudly rather than write result files with
+    # silently missing statistics (install requirements-dev.txt).
     try:
         from scipy import stats
-        res = stats.ttest_rel(a, b)
-        t_stat = float(res.statistic)
-        p_val = float(res.pvalue)
-        t_crit = float(stats.t.ppf(0.975, df=df))
-        ci_95 = [float(mean_d - t_crit * sem), float(mean_d + t_crit * sem)]
-    except ImportError:
-        # If SciPy is unavailable, calculate t_stat but mark inferential p-value unavailable
-        t_stat = float(mean_d / sem)
-        p_val = None
-        ci_95 = None
+    except ImportError as exc:
+        raise ImportError(
+            "compute_paired_ttest_detailed needs scipy for p-values and CIs; "
+            "install it with: pip install -r requirements-dev.txt") from exc
+    res = stats.ttest_rel(a, b)
+    t_stat = float(res.statistic)
+    p_val = float(res.pvalue)
+    t_crit = float(stats.t.ppf(0.975, df=df))
+    ci_95 = [float(mean_d - t_crit * sem), float(mean_d + t_crit * sem)]
 
     return {
         "comparison": f"{name_a} - {name_b}",
