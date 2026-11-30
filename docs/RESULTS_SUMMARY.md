@@ -446,7 +446,8 @@ Here the motion estimate misses the defocus, and TV tolerates the kernel error.
 - Median restore time at the selected parameter, measured inside the benchmark with about 20
   parallel workers: 117 ms at ×1 and 19 ms at ×2. That compares with 3–4 ms for Wiener / CLS and
   268 ms for RL, measured the same way.
-- About 3.4 ms per ADMM iteration at ×1. The single-process timing is in the addendum below.
+- Single process: about 1.1–1.5 ms per ADMM iteration at ×1 (k = 30: 44 ms). The full single-process
+  timing is in the runtime addendum below.
 
 **Takeaways.**
 - **Does a piecewise-constant prior reduce silent failures?**
@@ -775,3 +776,33 @@ tested; the window was exercised under a non-interactive backend only.
 | Wiener, CLS, RL | all correct (`UP63PP9350`) |
 
 Captured plate 5 with the R = 4 disc: CLS gives a **silent** wrong read (c = 88).
+
+## Runtime addendum: single-process timing of the new methods
+
+`experiments/time_methods.py` times the methods in **one process**, after one warm-up call each,
+while no other benchmark job used the CPU. The inputs are 40 test images per factor, motion groups,
+with the true kernel; L0 was timed on 10 images. The table gives the median in ms, with the
+interquartile range in brackets.
+
+| Method | Setting | ×1 (96 × 336) | ×2 (48 × 168) |
+|---|---|---|---|
+| Wiener | K = 0.01 | 2.3 [2.0–2.5] | 0.3 |
+| CLS | λ = 0.01 | 4.7 [4.3–5.0] | 0.4 |
+| RL | k = 30 | 47 [42–64] | 8.2 |
+| RL | k = 100 | 137 [136–139] | 26 |
+| TV | k = 10 | 17 [16.5–18.4] | 3.1 |
+| TV | k = 30 | 44 [41–47] | 8.6 |
+| TV | k = 100 | 112 [111–129] | 28 |
+| Kernel estimator: cepstrum | | 96 [38–104] | 36 |
+| Kernel estimator: plate border | | 349 [284–492] | 89 |
+| Kernel estimator: L0 | | 2,651 [2,501–3,117] | 861 |
+
+**Takeaway.**
+- **TV** costs about as much as RL at the same iteration count, and 10–50× more than Wiener / CLS.
+- **The border estimator** is about 4× slower than the cepstrum.
+- **L0** is about 28× slower than the cepstrum, and 16× slower than one OCR read (about 165 ms).
+- Wiener / CLS / RL / TV / cepstrum all run at well under a second per plate; L0 does not.
+- These single-process times are lower than the in-benchmark times in the sections above, which
+  were measured with 17–20 parallel workers.
+
+Table: `experiments/results/ocr/benchmark_v2/runtime_single_process.csv`.
