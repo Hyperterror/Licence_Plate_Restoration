@@ -81,8 +81,8 @@ To provide deep scientific insight while maintaining high execution efficiency a
 The core matrix is constructed from the combination of 2 blur kernels, 4 noise conditions, and 2 spatial resolutions:
 
 1. **Blur Kernels ($H$):**
-   * **Small Kernel ($7 \times 7$):** Motion blur length $L = 3\text{ px}$, angle $\theta = 8.0^\circ$, defocus radius $R = 0\text{ px}$ (`combine_psfs(make_motion_psf(3, 8.0), make_defocus_psf(0))`). Mild blur with shallow frequency attenuation.
-   * **Large Kernel ($51 \times 51$):** Motion blur length $L = 21\text{ px}$, angle $\theta = 8.0^\circ$, defocus radius $R = 4\text{ px}$ (`combine_psfs(make_motion_psf(21, 8.0), make_defocus_psf(4))`). Severe combined blur with dense frequency zeros and ill-conditioned OTF.
+   * **Small Kernel ($7 \times 7$):** Motion blur half-length $L = 3\text{ px}$ (a $7\text{ px}$ smear), angle $\theta = 8.0^\circ$, defocus radius $R = 0\text{ px}$ (`combine_psfs(make_motion_psf(3, 8.0), make_defocus_psf(0))`). Mild blur with shallow frequency attenuation.
+   * **Large Kernel ($51 \times 51$):** Motion blur half-length $L = 21\text{ px}$ (a $43\text{ px}$ smear), angle $\theta = 8.0^\circ$, defocus radius $R = 4\text{ px}$ (`combine_psfs(make_motion_psf(21, 8.0), make_defocus_psf(4))`). Severe combined blur with dense frequency zeros and ill-conditioned OTF.
 2. **Noise Regimes ($N$):**
    * **Noiseless / Clean:** Additive Gaussian noise variance $\sigma_n^2 = 0$ ($\text{BSNR} = \infty\text{ dB}$).
    * **Moderate Gaussian Noise:** $\text{BSNR} = 30.0\text{ dB}$ ($\sigma_n^2 = \sigma_{hf}^2 \cdot 10^{-3.0}$).
@@ -97,22 +97,22 @@ Every cell in the matrix evaluates all **4 algorithms** (plus the unadulterated 
 
 | Cell ID | Resolution | Blur Kernel | Kernel Size | Noise Regime | Noise Parameter | Target Evaluation Algorithms |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **C01** | Full ($96 \times 336$) | Small (Motion $L=3$) | $7 \times 7$ | Noiseless | $\text{BSNR} = \infty$ | Degraded, Inverse, Wiener, CLS, RL |
-| **C02** | Full ($96 \times 336$) | Small (Motion $L=3$) | $7 \times 7$ | Gaussian | $\text{BSNR} = 30\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
-| **C03** | Full ($96 \times 336$) | Small (Motion $L=3$) | $7 \times 7$ | Gaussian | $\text{BSNR} = 20\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
-| **C04** | Full ($96 \times 336$) | Small (Motion $L=3$) | $7 \times 7$ | Poisson | $N=1000$ ($N_{\text{eff}}=700$) | Degraded, Wiener, CLS, RL |
-| **C05** | Full ($96 \times 336$) | Small (Motion $L=3$) | $7 \times 7$ | Poisson | $N=5000$ ($N_{\text{eff}}=3500$) | Degraded, Wiener, CLS, RL |
-| **C06** | Full ($96 \times 336$) | Small (Motion $L=3$) | $7 \times 7$ | Poisson | $N=20000$ ($N_{\text{eff}}=14000$) | Degraded, Wiener, CLS, RL |
-| **C07** | Full ($96 \times 336$) | Large ($L=21, R=4$) | $51 \times 51$ | Noiseless | $\text{BSNR} = \infty$ | Degraded, Inverse, Wiener, CLS, RL |
-| **C08** | Full ($96 \times 336$) | Large ($L=21, R=4$) | $51 \times 51$ | Gaussian | $\text{BSNR} = 30\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
-| **C09** | Full ($96 \times 336$) | Large ($L=21, R=4$) | $51 \times 51$ | Gaussian | $\text{BSNR} = 20\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
-| **C10** | Full ($96 \times 336$) | Large ($L=21, R=4$) | $51 \times 51$ | Poisson | $N=1000$ ($N_{\text{eff}}=700$) | Degraded, Wiener, CLS, RL |
-| **C11** | Full ($96 \times 336$) | Large ($L=21, R=4$) | $51 \times 51$ | Poisson | $N=5000$ ($N_{\text{eff}}=3500$) | Degraded, Wiener, CLS, RL |
-| **C12** | Full ($96 \times 336$) | Large ($L=21, R=4$) | $51 \times 51$ | Poisson | $N=20000$ ($N_{\text{eff}}=14000$) | Degraded, Wiener, CLS, RL |
-| **C13** | Decimated ($48 \times 168$) | Small ($L=3$, Factor 2) | Effective | Gaussian | $\text{BSNR} = 30\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
-| **C14** | Decimated ($48 \times 168$) | Small ($L=3$, Factor 2) | Effective | Gaussian | $\text{BSNR} = 20\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
-| **C15** | Decimated ($48 \times 168$) | Large ($L=21, R=4$, F2) | Effective | Gaussian | $\text{BSNR} = 30\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
-| **C16** | Decimated ($48 \times 168$) | Large ($L=21, R=4$, F2) | Effective | Gaussian | $\text{BSNR} = 20\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C01** | Full ($96 \times 336$) | Small (Motion half-length $L=3$) | $7 \times 7$ | Noiseless | $\text{BSNR} = \infty$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C02** | Full ($96 \times 336$) | Small (Motion half-length $L=3$) | $7 \times 7$ | Gaussian | $\text{BSNR} = 30\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C03** | Full ($96 \times 336$) | Small (Motion half-length $L=3$) | $7 \times 7$ | Gaussian | $\text{BSNR} = 20\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C04** | Full ($96 \times 336$) | Small (Motion half-length $L=3$) | $7 \times 7$ | Poisson | $N=1000$ ($N_{\text{eff}}=700$) | Degraded, Wiener, CLS, RL |
+| **C05** | Full ($96 \times 336$) | Small (Motion half-length $L=3$) | $7 \times 7$ | Poisson | $N=5000$ ($N_{\text{eff}}=3500$) | Degraded, Wiener, CLS, RL |
+| **C06** | Full ($96 \times 336$) | Small (Motion half-length $L=3$) | $7 \times 7$ | Poisson | $N=20000$ ($N_{\text{eff}}=14000$) | Degraded, Wiener, CLS, RL |
+| **C07** | Full ($96 \times 336$) | Large (half-length $L=21, R=4$) | $51 \times 51$ | Noiseless | $\text{BSNR} = \infty$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C08** | Full ($96 \times 336$) | Large (half-length $L=21, R=4$) | $51 \times 51$ | Gaussian | $\text{BSNR} = 30\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C09** | Full ($96 \times 336$) | Large (half-length $L=21, R=4$) | $51 \times 51$ | Gaussian | $\text{BSNR} = 20\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C10** | Full ($96 \times 336$) | Large (half-length $L=21, R=4$) | $51 \times 51$ | Poisson | $N=1000$ ($N_{\text{eff}}=700$) | Degraded, Wiener, CLS, RL |
+| **C11** | Full ($96 \times 336$) | Large (half-length $L=21, R=4$) | $51 \times 51$ | Poisson | $N=5000$ ($N_{\text{eff}}=3500$) | Degraded, Wiener, CLS, RL |
+| **C12** | Full ($96 \times 336$) | Large (half-length $L=21, R=4$) | $51 \times 51$ | Poisson | $N=20000$ ($N_{\text{eff}}=14000$) | Degraded, Wiener, CLS, RL |
+| **C13** | Decimated ($48 \times 168$) | Small (half-length $L=3$, Factor 2) | Effective | Gaussian | $\text{BSNR} = 30\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C14** | Decimated ($48 \times 168$) | Small (half-length $L=3$, Factor 2) | Effective | Gaussian | $\text{BSNR} = 20\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C15** | Decimated ($48 \times 168$) | Large (half-length $L=21, R=4$, F2) | Effective | Gaussian | $\text{BSNR} = 30\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
+| **C16** | Decimated ($48 \times 168$) | Large (half-length $L=21, R=4$, F2) | Effective | Gaussian | $\text{BSNR} = 20\text{ dB}$ | Degraded, Inverse, Wiener, CLS, RL |
 
 *Total Core Benchmark Trials:* 16 test conditions $\times$ 10 random seeds = 160 image degradations. Evaluating 4 restoration methods (under both Deployable and Oracle configurations) produces $\approx 1,440$ deconvolution runs.
 
@@ -130,7 +130,7 @@ The optional extension matrix explores real vehicle data, blur decomposition, an
 ### 4.2 Extension E2: Pure Motion vs. Pure Defocus Decomposition
 * **Dataset:** Synthetic plates ($96 \times 336$).
 * **Kernels:**
-  * Pure Motion: Length $L = 21\text{ px}$, $\theta = 8.0^\circ$, $R = 0$ ($23 \times 23$ kernel).
+  * Pure Motion: half-length $L = 21\text{ px}$ (a $43\text{ px}$ smear), $\theta = 8.0^\circ$, $R = 0$ ($43 \times 43$ kernel).
   * Pure Defocus: Length $L = 0\text{ px}$, Radius $R = 4\text{ px}$ ($9 \times 9$ circular disc kernel).
 * **Goal:** Disentangle 1D directional motion deconvolution from 2D isotropic out-of-focus deconvolution.
 

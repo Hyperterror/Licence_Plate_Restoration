@@ -11,7 +11,7 @@ C09,"Full-res, 51x51 blur, Gaussian 20 dB BSNR",14.9716,0.4695,15.3187,0.5309,12
 C10,"Full-res, 51x51 blur, Poisson N=1000 (N_eff=700)",14.2874,0.3763,14.6348,0.5200,12.6697,0.3853
 C11,"Full-res, 51x51 blur, Poisson N=5000 (N_eff=3500)",15.1835,0.5032,15.6822,0.5368,12.7520,0.4506
 C12,"Full-res, 51x51 blur, Poisson N=20000 (N_eff=14000)",15.6221,0.4531,16.3188,0.6019,12.7697,0.4686
-C13,"Decimated (F2), Small blur, Gaussian 30 dB BSNR",26.5821,0.9509,27.3848,0.9704,28.4126,0.9760
-C14,"Decimated (F2), Small blur, Gaussian 20 dB BSNR",21.3831,0.8346,24.1331,0.9330,24.4627,0.9150
-C15,"Decimated (F2), Large blur, Gaussian 30 dB BSNR",16.6704,0.7399,17.5003,0.7635,13.5692,0.5540
-C16,"Decimated (F2), Large blur, Gaussian 20 dB BSNR",15.2486,0.6377,15.5703,0.6851,13.4699,0.5353
+C13,"Decimated (F2), Small blur, Gaussian 30 dB BSNR",28.4412,0.9529,29.4807,0.9730,26.8960,0.9660
+C14,"Decimated (F2), Small blur, Gaussian 20 dB BSNR",21.8055,0.8348,25.1422,0.9351,23.8892,0.9095
+C15,"Decimated (F2), Large blur, Gaussian 30 dB BSNR",16.6734,0.7400,17.4922,0.7635,13.5680,0.5539
+C16,"Decimated (F2), Large blur, Gaussian 20 dB BSNR",15.2515,0.6379,15.5660,0.6851,13.4688,0.5353

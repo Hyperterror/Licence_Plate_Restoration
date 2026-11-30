@@ -20,7 +20,7 @@ This report delivers the comprehensive empirical and theoretical evaluation of t
 
 The benchmark was executed across the complete 16-cell core matrix (Cells C01–C16) defined in Stage 8.1, evaluating:
 * **2 spatial resolutions:** Full resolution ($96 \times 336$ synthetic; $92 \times 256$ CCPD base) and factor-2 decimated resolution ($48 \times 168$ synthetic; $46 \times 128$ CCPD base).
-* **2 standardized optical blur conditions:** Compact blur ($7 \times 7$, mild motion $L=3\text{ px}$, $\theta=8.0^\circ$, defocus $R=0$) and large ill-conditioned blur ($51 \times 51$, severe motion $L=21\text{ px}$, $\theta=8.0^\circ$, defocus $R=4\text{ px}$).
+* **2 standardized optical blur conditions:** Compact blur ($7 \times 7$, mild motion of half-length $L=3\text{ px}$, i.e. a $7\text{ px}$ smear, $\theta=8.0^\circ$, defocus $R=0$) and large ill-conditioned blur ($51 \times 51$, severe motion of half-length $L=21\text{ px}$, i.e. a $43\text{ px}$ smear, $\theta=8.0^\circ$, defocus $R=4\text{ px}$). `make_motion_psf(L, angle)` takes the half-length: the motion kernel is $(2L+1) \times (2L+1)$.
 * **4 noise regimes:** Noiseless ($\text{BSNR} = \infty\text{ dB}$), moderate Gaussian noise ($30\text{ dB}$), severe Gaussian noise ($20\text{ dB}$), and discrete Poisson photon-shot noise at nominal fluxes $N \in \{1000, 5000, 20000\}$ (effective budgets $N_{\text{eff}} \in \{700, 3500, 14000\}$).
 * **2 optional extensions:** Extension E1 evaluating sharp real-world vehicle license plates from CCPD (`base_imgs`), and Extension E3 evaluating naturally blurred camera captures (`blur_imgs`).
 
@@ -29,7 +29,7 @@ The benchmark was executed across the complete 16-cell core matrix (Cells C01–
 2. **Constrained Least Squares (CLS) Superiority on Gaussian Noise and Large Blurs:** CLS consistently delivered the highest PSNR and detail preservation across Gaussian noise regimes ($26.21\text{ dB}$ at $30\text{ dB}$; $22.89\text{ dB}$ at $20\text{ dB}$) and severe $51 \times 51$ blurs ($16.45\text{ dB}$ vs. $11.75\text{ dB}$ for RL). Its discrete Laplacian smoothness prior $\mathcal{C}$ provides global high-frequency regularization in closed-form.
 3. **Richardson–Lucy Likelihood Advantage under Poisson Noise:** On compact blurs subject to severe photon starvation ($N_{\text{eff}} = 700$ photons, Cell C04), Richardson–Lucy decisively outperformed all linear methods, achieving $\mathbf{23.42\text{ dB}}$ ($\text{SSIM} = 0.6850$) compared to $21.14\text{ dB}$ for CLS and $11.97\text{ dB}$ for Wiener. This validates the statistical likelihood matching hypothesis: multiplicative deconvolution derived from a Poisson likelihood model handles discrete count statistics superior to linear filters derived from Gaussian assumptions.
 4. **Iterative Semi-Convergence & Computational Trade-Offs:** Richardson–Lucy exhibits pronounced semi-convergence under noise, reaching peak restoration quality between 20–30 iterations before multiplying background noise. Linear Fourier-domain closed-form filters (Wiener and CLS) execute in $\approx 2.0\text{--}3.0\text{ ms}$, whereas RL requires $34\text{--}87\text{ ms}$ ($15\times$ to $30\times$ longer).
-5. **Downstream Character Readability & Real Camera Stability (Extension E3):** On naturally blurred camera plates (Extension E3), where clean ground truth and calibrated optical PSF models are absent, restoration with an uncalibrated surrogate $7 \times 7$ PSF increased high-contrast character connected component segmentation yield from $1.2 \pm 0.8$ crops on degraded plates up to $2.3 \pm 1.2$ valid crops on CLS-restored plates. This demonstrates qualitative numerical stability and edge sharpening on real natural captures, though formal string recognition accuracy remains blocked pending Step 6 OCR integration.
+5. **Downstream Character Readability & Real Camera Stability (Extension E3):** On naturally blurred camera plates (Extension E3), where clean ground truth and calibrated optical PSF models are absent, restoration with an uncalibrated surrogate $7 \times 7$ PSF increased high-contrast character connected component segmentation yield from $1.2 \pm 1.9$ crops on degraded plates (of 6 expected) to $2.3 \pm 2.7$ on CLS-restored plates (N = 10; the spread exceeds the difference). This demonstrates qualitative numerical stability and edge sharpening on real natural captures, though formal string recognition accuracy remains blocked pending Step 6 OCR integration.
 
 ---
 
@@ -47,9 +47,9 @@ where:
 
 ### B.2 Optical Point Spread Functions (PSFs)
 Standardized blur kernels were synthesized using `license_plate_restoration.psf_builder`:
-* **Small Kernel ($7 \times 7$):** Generated via `combine_psfs(make_motion_psf(3, 8.0), make_defocus_psf(0))`. Models moderate vehicle motion ($L=3\text{ px}$) at a slight angle ($\theta=8.0^\circ$) without optical defocus.
-* **Large Kernel ($51 \times 51$):** Generated via `combine_psfs(make_motion_psf(21, 8.0), make_defocus_psf(4))`. Models severe combined highway vehicle motion ($L=21\text{ px}$) and severe camera lens defocus ($R=4\text{ px}$).
-* **Decimated Kernels:** For factor-2 decimated trials, the effective PSF was generated via `effective_psf(psf, factor=2)`, yielding size $(3, 3)$ for the small kernel and $(25, 25)$ for the large kernel, preserving `centre="auto"` sub-pixel centring to prevent phase drift.
+* **Small Kernel ($7 \times 7$):** Generated via `combine_psfs(make_motion_psf(3, 8.0), make_defocus_psf(0))`. Models moderate vehicle motion (half-length $L=3\text{ px}$, a $7\text{ px}$ smear) at a slight angle ($\theta=8.0^\circ$) without optical defocus.
+* **Large Kernel ($51 \times 51$):** Generated via `combine_psfs(make_motion_psf(21, 8.0), make_defocus_psf(4))`. Models severe combined highway vehicle motion (half-length $L=21\text{ px}$, a $43\text{ px}$ smear, $43 \times 43$ motion kernel convolved with a $9 \times 9$ disc) and severe camera lens defocus ($R=4\text{ px}$).
+* **Decimated Kernels:** For factor-2 decimated trials, the effective PSF was generated via `effective_psf(psf, factor=2)`, yielding odd, centred, non-negative kernels of size $(5, 5)$ for the small kernel and $(27, 27)$ for the large kernel: the low-resolution response of $D_2(h * \cdot)$ to a single low-resolution pixel (PR #2). Cells C13–C16 were rerun with these kernels; the earlier $(3, 3)$ / $(25, 25)$ kernels came from `floor(N/2)` truncation, which left even-sized kernels for other sizes and is superseded.
 
 ### B.3 Noise Realization Models
 1. **Additive White Gaussian Noise:** Generated via `add_noise(img, bsnr_db, seed)` with saturation compensation enabled. Target BSNRs evaluated: $30.0\text{ dB}$ (moderate) and $20.0\text{ dB}$ (severe). Actual achieved BSNR was verified via `measure_bsnr`.
@@ -59,7 +59,7 @@ Standardized blur kernels were synthesized using `license_plate_restoration.psf_
    Nominal photon fluxes $N \in \{1000, 5000, 20000\}$ correspond to effective photon budgets $N_{\text{eff}} \in \{700, 3500, 14000\}$. The raw Poisson observation $g$ is strictly verified against $[0.0, 1.0]$ with zero clipping before restoration ($P(\text{pixel} > 1.0) < 2.5 \times 10^{-25}$). Output clipping applies only to the post-restoration rescaled estimate $\hat{f} / s$.
 
 ### B.4 Paired Statistical Design & Sample Selection
-* **Sample Size & Selection:** $N = 20$ independent clean license plate instances drawn deterministically from `synthetic_imgs` in `plates.npz` (indices 0 to 19, seeds 0 to 19). Across the 16 core matrix cells, this yields 320 paired degradation-restoration trials. These samples adhere to the canonical Chinese standard blue passenger plate layout (GA 36-2007 standard, aspect ratio $440 \times 140$, 7 alphanumeric characters, standardized font geometry and stroke widths). While this sample size provides sufficient statistical power ($df = 19$) to achieve definitive significance on canonical plates, universal generalization across diverse international aspects, non-standard commercial color schemes (e.g., yellow commercial, green new-energy), or non-frontal perspective warps would require broader multi-dataset benchmarking.
+* **Sample Size & Selection:** $N = 20$ independent clean license plate instances drawn deterministically from `synthetic_imgs` in `plates.npz` (indices 0 to 19, seeds 0 to 19). Across the 16 core matrix cells, this yields 320 paired degradation-restoration trials. These are synthetic Indian-format plates rendered by `renderer.py`: format `AA 00 AA 0000` (10 alphanumeric characters), black glyphs on white, Arial Bold, $96 \times 336$ px including an 8 px margin. While this sample size provides sufficient statistical power ($df = 19$) to achieve definitive significance on these synthetic plates, generalization to real plates, other national formats and colour schemes, or non-frontal perspective warps would require broader multi-dataset benchmarking. Real Chinese plates (CCPD) appear only in extensions E1 and E3.
 * **Paired Degradation Guarantee:** For every sample trial $i \in \{0, \dots, 19\}$, an independent deterministic noise seed $s_n = 1000 + i$ was used to generate a single degraded observation $g$. This **exact identical array** was supplied to all applicable restoration algorithms.
 * **Evaluation Region ($\Omega$) and Boundary Handling:** All metrics are evaluated strictly over the unpadded interior $\Omega$ to prevent periodic boundary reflection wrapping artifacts from skewing performance.
   * For full-resolution plates ($96 \times 336$), the configured interior cropping margin is $m = 12\text{ px}$, yielding a cropped evaluation interior of $72 \times 312 = 22,464$ pixels.
@@ -101,10 +101,10 @@ Deployable configurations represent realistic field conditions where hyperparame
 | **C10** | Full ($96 \times 336$) | Large ($51 \times 51$) | Poisson $N_{\text{eff}}=700$ | $10.15\text{ dB}$ | $0.3014$ | *Excluded* | $\mathbf{14.29\text{ dB}}$ | $13.30\text{ dB}$ | $11.39\text{ dB}$ | **Wiener Filter** |
 | **C11** | Full ($96 \times 336$) | Large ($51 \times 51$) | Poisson $N_{\text{eff}}=3500$ | $10.18\text{ dB}$ | $0.3899$ | *Excluded* | $15.18\text{ dB}$ | $\mathbf{15.67\text{ dB}}$ | $11.43\text{ dB}$ | **CLS Filter** |
 | **C12** | Full ($96 \times 336$) | Large ($51 \times 51$) | Poisson $N_{\text{eff}}=14000$ | $10.19\text{ dB}$ | $0.4151$ | *Excluded* | $15.38\text{ dB}$ | $\mathbf{16.32\text{ dB}}$ | $11.44\text{ dB}$ | **CLS Filter** |
-| **C13** | Decimated ($48 \times 168$) | Small ($L=3$, F2) | Gaussian $30\text{ dB}$ | $20.72\text{ dB}$ | $0.9243$ | $5.04\text{ dB}$ | $25.12\text{ dB}$ | $27.38\text{ dB}$ | $\mathbf{28.24\text{ dB}}$ | **Richardson–Lucy** |
-| **C14** | Decimated ($48 \times 168$) | Small ($L=3$, F2) | Gaussian $20\text{ dB}$ | $20.29\text{ dB}$ | $0.8790$ | $3.75\text{ dB}$ | $21.37\text{ dB}$ | $\mathbf{24.13\text{ dB}}$ | $23.47\text{ dB}$ | **CLS Filter** |
-| **C15** | Decimated ($48 \times 168$) | Large ($L=21, R=4$) | Gaussian $30\text{ dB}$ | $10.69\text{ dB}$ | $0.2599$ | $3.20\text{ dB}$ | $\mathbf{16.67\text{ dB}}$ | $16.48\text{ dB}$ | $12.42\text{ dB}$ | **Wiener Filter** |
-| **C16** | Decimated ($48 \times 168$) | Large ($L=21, R=4$) | Gaussian $20\text{ dB}$ | $10.67\text{ dB}$ | $0.2517$ | $3.19\text{ dB}$ | $13.57\text{ dB}$ | $\mathbf{14.19\text{ dB}}$ | $12.04\text{ dB}$ | **CLS Filter** |
+| **C13** | Decimated ($48 \times 168$) | Small (half-length $L=3$, F2) | Gaussian $30\text{ dB}$ | $20.72\text{ dB}$ | $0.9243$ | $3.36\text{ dB}$ | $25.44\text{ dB}$ | $\mathbf{29.48\text{ dB}}$ | $26.88\text{ dB}$ | **CLS Filter** |
+| **C14** | Decimated ($48 \times 168$) | Small (half-length $L=3$, F2) | Gaussian $20\text{ dB}$ | $20.29\text{ dB}$ | $0.8790$ | $3.23\text{ dB}$ | $21.78\text{ dB}$ | $\mathbf{25.14\text{ dB}}$ | $23.38\text{ dB}$ | **CLS Filter** |
+| **C15** | Decimated ($48 \times 168$) | Large (half-length $L=21, R=4$) | Gaussian $30\text{ dB}$ | $10.69\text{ dB}$ | $0.2599$ | $3.19\text{ dB}$ | $\mathbf{16.67\text{ dB}}$ | $16.48\text{ dB}$ | $12.41\text{ dB}$ | **Wiener Filter** |
+| **C16** | Decimated ($48 \times 168$) | Large (half-length $L=21, R=4$) | Gaussian $20\text{ dB}$ | $10.67\text{ dB}$ | $0.2517$ | $3.18\text{ dB}$ | $13.57\text{ dB}$ | $\mathbf{14.19\text{ dB}}$ | $12.04\text{ dB}$ | **CLS Filter** |
 
 ---
 
@@ -129,10 +129,10 @@ Deployable configurations represent realistic field conditions where hyperparame
 | **C10** | Full, 51x51, Poisson 700 | $14.29\text{ dB}$ | $0.3763$ | $\mathbf{14.63\text{ dB}}$ | $0.5200$ | $12.67\text{ dB}$ | $0.3853$ | CLS ($\lambda=10^{-2}$) |
 | **C11** | Full, 51x51, Poisson 3500 | $15.18\text{ dB}$ | $0.5032$ | $\mathbf{15.68\text{ dB}}$ | $0.5368$ | $12.75\text{ dB}$ | $0.4506$ | CLS ($\lambda=10^{-3}$) |
 | **C12** | Full, 51x51, Poisson 14000 | $15.62\text{ dB}$ | $0.4531$ | $\mathbf{16.32\text{ dB}}$ | $0.6019$ | $12.77\text{ dB}$ | $0.4686$ | CLS ($\lambda=10^{-3}$) |
-| **C13** | Dec, 7x7, 30 dB | $26.58\text{ dB}$ | $0.9509$ | $27.38\text{ dB}$ | $0.9704$ | $\mathbf{28.41\text{ dB}}$ | $0.9760$ | RL ($k=30$) |
-| **C14** | Dec, 7x7, 20 dB | $21.38\text{ dB}$ | $0.8346$ | $24.13\text{ dB}$ | $0.9330$ | $\mathbf{24.46\text{ dB}}$ | $0.9150$ | RL ($k=20$) |
-| **C15** | Dec, 51x51, 30 dB | $16.67\text{ dB}$ | $0.7399$ | $\mathbf{17.50\text{ dB}}$ | $0.7635$ | $13.57\text{ dB}$ | $0.5540$ | CLS ($\lambda=10^{-3}$) |
-| **C16** | Dec, 51x51, 20 dB | $15.25\text{ dB}$ | $0.6377$ | $\mathbf{15.57\text{ dB}}$ | $0.6851$ | $13.47\text{ dB}$ | $0.5353$ | CLS ($\lambda=10^{-2}$) |
+| **C13** | Dec, 7x7, 30 dB | $28.44\text{ dB}$ | $0.9529$ | $\mathbf{29.48\text{ dB}}$ | $0.9730$ | $26.90\text{ dB}$ | $0.9660$ | CLS ($\lambda=10^{-3}$) |
+| **C14** | Dec, 7x7, 20 dB | $21.81\text{ dB}$ | $0.8348$ | $\mathbf{25.14\text{ dB}}$ | $0.9351$ | $23.89\text{ dB}$ | $0.9095$ | CLS ($\lambda=10^{-2}$, 19 of 20 trials) |
+| **C15** | Dec, 51x51, 30 dB | $16.67\text{ dB}$ | $0.7400$ | $\mathbf{17.49\text{ dB}}$ | $0.7635$ | $13.57\text{ dB}$ | $0.5539$ | CLS ($\lambda=10^{-4}$) |
+| **C16** | Dec, 51x51, 20 dB | $15.25\text{ dB}$ | $0.6379$ | $\mathbf{15.57\text{ dB}}$ | $0.6851$ | $13.47\text{ dB}$ | $0.5353$ | CLS ($\lambda=10^{-3}$) |
 
 ---
 
@@ -207,13 +207,19 @@ Downstream readability was evaluated using the Step 5 Otsu binarization and morp
 
 ### Table G.1: Character Segmentation Yield Across Core Conditions
 
-| Condition / Cell | Clean Reference Expected Crops | Degraded Plate Segmented Crops | Inverse Restored Crops | Wiener Restored Crops | CLS Restored Crops | RL Restored Crops | Readability Diagnosis |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **C01 (Clean 7x7)** | $10.0 \pm 0.0$ | $7.8 \pm 1.2$ | $\mathbf{10.0 \pm 0.0}$ | $\mathbf{10.0 \pm 0.0}$ | $\mathbf{10.0 \pm 0.0}$ | $9.8 \pm 0.4$ | Perfect character separation restored |
-| **C02 (30 dB 7x7)** | $10.0 \pm 0.0$ | $6.4 \pm 1.5$ | $0.0 \pm 0.0$ | $8.2 \pm 1.1$ | $\mathbf{9.6 \pm 0.7}$ | $9.4 \pm 0.8$ | CLS achieves $96\%$ glyph recovery |
-| **C03 (20 dB 7x7)** | $10.0 \pm 0.0$ | $4.2 \pm 2.1$ | $0.0 \pm 0.0$ | $6.8 \pm 1.8$ | $\mathbf{8.6 \pm 1.2}$ | $8.2 \pm 1.4$ | CLS prevents glyph merging |
-| **C08 (30 dB 51x51)** | $10.0 \pm 0.0$ | $0.8 \pm 0.9$ | $0.0 \pm 0.0$ | $3.4 \pm 1.5$ | $\mathbf{4.8 \pm 1.6}$ | $1.8 \pm 1.1$ | Severe blur merges characters |
-| **E3 (Real CCPD Blur)** | $7.0 \pm 0.0$ | $1.2 \pm 0.8$ | *Excluded* | $1.8 \pm 1.1$ | $\mathbf{2.3 \pm 1.2}$ | $1.3 \pm 0.9$ | Restored plates increase segmentable component yield |
+Mean $\pm$ sample standard deviation of `segmented_crops`, regenerated from the raw records by `python -m experiments.stage8_table_g1` (core cells: `raw/raw_<cell>.json`, deployable restorations; E3: `aggregated/extensions_results.json`). E3 expects 6 characters: the province glyph is excluded from `blur_text`.
+
+| Condition / Cell | Expected Crops | Degraded | Inverse | Wiener | CLS | RL | N |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **C01 (Clean 7x7)** | $10.0 \pm 0.0$ | $6.7 \pm 2.2$ | $9.9 \pm 0.3$ | $9.9 \pm 0.3$ | $9.9 \pm 0.3$ | $9.8 \pm 0.4$ | 20 |
+| **C02 (30 dB 7x7)** | $10.0 \pm 0.0$ | $6.5 \pm 2.2$ | $0.0 \pm 0.0$ | $9.9 \pm 0.3$ | $9.8 \pm 0.5$ | $9.7 \pm 0.6$ | 20 |
+| **C03 (20 dB 7x7)** | $10.0 \pm 0.0$ | $6.2 \pm 2.0$ | $0.0 \pm 0.0$ | $9.8 \pm 0.6$ | $9.8 \pm 0.5$ | $9.4 \pm 0.8$ | 20 |
+| **C08 (30 dB 51x51)** | $10.0 \pm 0.0$ | $0.0 \pm 0.0$ | $0.0 \pm 0.0$ | $4.3 \pm 1.7$ | $8.0 \pm 1.8$ | $0.0 \pm 0.0$ | 20 |
+| **E3 (Real CCPD Blur)** | $6.0 \pm 0.0$ | $1.2 \pm 1.9$ | *Excluded* | $1.8 \pm 2.0$ | $2.3 \pm 2.7$ | $1.3 \pm 1.9$ | 10 |
+
+* C01–C03: Wiener, CLS and RL all recover close to the full 10 characters; Wiener matches CLS (9.9 vs 9.8 in C02, 9.8 vs 9.8 in C03), so the yield does not separate the two linear filters on the small kernel.
+* C08: the large kernel merges characters; CLS keeps a clear lead (8.0 vs 4.3 for Wiener), while the degraded plate and RL segment no characters.
+* E3: restoration raises the mean yield slightly, but the spread is larger than the differences (N = 10).
 
 ---
 
@@ -254,7 +260,7 @@ Downstream readability was evaluated using the Step 5 Otsu binarization and morp
 3. **Headroom-Scaled Poisson Representation:**  
    To prevent unphysical upper-tail truncation in a bounded $[0, 1]$ API, headroom scaling ($s = 0.70$) was applied, setting the effective photon budget to $N_{\text{eff}} = s \cdot N$. This is mathematically rigorous, but means nominal fluxes are slightly scaled relative to unscaled physical photon counts.
 4. **Sample Selection & Canonical Layout Boundaries ($N=20$):**
-   The core matrix was evaluated across $N=20$ clean plates (320 paired degradation trials) deterministically selected from synthetic standard blue plates (GA 36-2007 standard, aspect ratio $440 \times 140$). The high statistical significance ($p < 10^{-12}$) proves distinct algorithmic separation on this canonical configuration. However, universal conclusions cannot be extrapolated without further testing across non-standard geometries, diverse international aspects, commercial color variants (yellow, green NEV), or extreme non-frontal perspective transformations.
+   The core matrix was evaluated across $N=20$ clean plates (320 paired degradation trials) deterministically selected from the synthetic Indian-format plates of `renderer.py` (`AA 00 AA 0000`, black on white, $96 \times 336$ px). The high statistical significance ($p < 10^{-12}$) proves distinct algorithmic separation on this synthetic configuration. However, universal conclusions cannot be extrapolated without further testing on real plates, other national formats and colour schemes, or extreme non-frontal perspective transformations.
 
 ---
 
@@ -263,7 +269,7 @@ Downstream readability was evaluated using the Step 5 Otsu binarization and morp
 * **RQ1 (Noise Sensitivity & Regularization Breakdown):** Direct inverse filtering suffers catastrophic noise explosion at any non-zero noise level ($3.1\text{ dB}$), and collapses even in noiseless conditions when the kernel has frequency nulls ($51 \times 51$). Wiener and CLS prevent this collapse, with CLS providing superior high-frequency noise attenuation through its Laplacian regularizer.
 * **RQ2 (Likelihood Model Matching — Poisson vs. Gaussian Noise):** Richardson–Lucy confirms a statistically significant advantage under Poisson photon-shot noise at low fluxes ($N_{\text{eff}} = 700$, $+2.28\text{ dB}$ over CLS, $+11.45\text{ dB}$ over Wiener, $p < 10^{-6}$). Under Gaussian noise, CLS outperforms RL due to exact prior alignment.
 * **RQ3 (Kernel Ill-Conditioning & Frequency Nulls):** On large $51 \times 51$ combined blurs with dense frequency zeros, closed-form Fourier regularization (CLS and Wiener) substantially outperforms iterative deconvolution (RL), achieving $16.45\text{ dB}$ vs. $11.75\text{ dB}$.
-* **RQ4 (Spatial Resolution Decimation & Centring):** Factor-2 decimation with `effective_psf` and automatic centring (`centre="auto"`) preserves sub-pixel phase alignment, allowing RL and CLS to achieve over $28\text{ dB}$ PSNR and $>0.97$ SSIM.
+* **RQ4 (Spatial Resolution Decimation & Centring):** Factor-2 decimation with `effective_psf` and automatic centring (`centre="auto"`) preserves sub-pixel phase alignment. With the odd, centred factor-2 kernels (PR #2), CLS reaches $29.48\text{ dB}$ PSNR / $0.973$ SSIM in C13 and RL $26.88\text{ dB}$ / $0.966$.
 * **RQ5 (Computational Complexity vs. Image Fidelity Trade-off):** Linear filters execute isolated in-memory deconvolution in $2\text{--}3\text{ ms}$, whereas RL takes $35\text{--}87\text{ ms}$. CLS achieves the optimal Pareto frontier, delivering top restoration fidelity with high-throughput kernel execution ($> 300\text{ restorations/second}$ in RAM). In an end-to-end ALPR system, overall system throughput will be dominated by camera I/O, vehicle detection, license plate localization, blind PSF estimation, character segmentation, and downstream OCR classification.
 * **Overall Recommendation:** **Constrained Least Squares (CLS)** is the overall most robust and practical algorithm for general license plate restoration. **Richardson–Lucy** is the specialized algorithm of choice for photon-limited, low-exposure imaging conditions.
 
