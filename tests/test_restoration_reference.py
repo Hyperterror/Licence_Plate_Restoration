@@ -88,10 +88,11 @@ def test_richardson_lucy_uses_the_flipped_kernel() -> None:
     f0 = np.full(g.shape, 0.5)
     pred = _circular(f0, psf)
     ratio = g / pred
-    H = psf_frequency_response(psf, g.shape)
+    H = psf_frequency_response(psf, g.shape, centre="pixel")
     adjoint = np.real(np.fft.ifft2(np.conj(H) * np.fft.fft2(ratio)))    # correlation
     wrong = np.real(np.fft.ifft2(H * np.fft.fft2(ratio)))               # convolution
-    ours = richardson_lucy_filter(g, psf, iterations=1, initial_estimate=f0)
+    ours = richardson_lucy_filter(g, psf, iterations=1, initial_estimate=f0,
+                                  centre="pixel")
     assert np.abs(ours - np.clip(f0 * adjoint, 0, 1)).max() < 1e-6
     assert np.abs(ours - np.clip(f0 * wrong, 0, 1)).max() > 1e-2
 
