@@ -1,0 +1,15 @@
+source,group,downsample_factor,psf_mode,method,acc_lost_by_psnr_tuning,lo,hi,plates,fallback_max,group_pooled
+ccpd_base,mixed,1,blind,tv,0.0,-0.008771929824561405,0.008771929824561401,19,0.0,False
+ccpd_base,mixed,1,oracle,tv,-0.002192982456140346,-0.032894736842105254,0.02850877192982456,19,0.0,False
+ccpd_base,mixed,2,blind,tv,-0.015350877192982466,-0.05482456140350879,0.017543859649122803,19,0.0,False
+ccpd_base,mixed,2,oracle,tv,0.00877192982456141,-0.030701754385964907,0.04824561403508771,19,0.0,False
+ccpd_blur,mixed,1,blind,tv,-0.020833333333333346,-0.08333333333333337,0.04166666666666668,2,1.0,False
+ccpd_blur,mixed,2,blind,tv,-0.020833333333333325,-0.04166666666666665,0.0,2,1.0,False
+synthetic,mixed,1,blind,tv,0.19047619047619047,0.0738095238095238,0.2988095238095238,21,0.0,False
+synthetic,mixed,1,oracle,tv,0.029761904761904757,-0.06666666666666668,0.13214285714285715,21,0.0,False
+synthetic,mixed,2,blind,tv,0.010714285714285706,-0.09642857142857145,0.11428571428571425,21,0.0,False
+synthetic,mixed,2,oracle,tv,0.005952380952380955,-0.041666666666666664,0.05357142857142857,21,0.0,False
+synthetic,pure_motion,1,blind,tv,0.0,0.0,0.0,7,1.0,False
+synthetic,pure_motion,1,oracle,tv,0.0,0.0,0.0,7,1.0,False
+synthetic,pure_motion,2,blind,tv,0.0,0.0,0.0,7,1.0,False
+synthetic,pure_motion,2,oracle,tv,0.0,0.0,0.0,7,1.0,False

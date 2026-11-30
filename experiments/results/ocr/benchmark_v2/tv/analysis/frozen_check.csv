@@ -1,0 +1,6 @@
+index,max_abs_diff
+oracle_acc_best,0.0
+blind_acc_best,0.0
+Q1_acc_lost,9.606031248221569e-17
+Q2_matched_at_oracle_param,8.326672684688674e-17
+Q3_silent_change_oracle,7.632783294297951e-17

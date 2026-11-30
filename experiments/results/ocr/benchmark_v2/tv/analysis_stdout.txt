@@ -1,0 +1,43 @@
+871664 records, 0 TV errors, 1050 plates with TV
+                        index  max_abs_diff
+0             oracle_acc_best  0.000000e+00
+1              blind_acc_best  0.000000e+00
+2                 Q1_acc_lost  9.606031e-17
+3  Q2_matched_at_oracle_param  8.326673e-17
+4     Q3_silent_change_oracle  7.632783e-17
+figures: tv_accuracy_vs_lambda_synthetic_x1.png, e6_outcomes_synthetic.png, e6_outcomes_ccpd_base.png, tv_ringing_example.png
+TV median restore ms at the selected parameter: {1: 116.71879998175427, 2: 19.133699999656525}
+      source                    method  oracle_acc_best  blind_acc_best  Q1_acc_lost  Q2_matched_at_oracle_param  Q2_matched_at_blind_param  Q3_silent_change_oracle  Q3_silent_change_blind
+0  synthetic                    wiener            0.893           0.632        0.007                       0.368                      0.158                   -0.017                   0.047
+1  synthetic                       cls            0.899           0.613        0.004                       0.383                      0.188                   -0.025                   0.058
+2  synthetic                        rl            0.625           0.553        0.012                       0.131                      0.028                    0.004                   0.036
+3  synthetic                        tv            0.913           0.743        0.046                       0.269                      0.119                   -0.018                   0.032
+4  synthetic  unsharp (effort level 1)              NaN             NaN          NaN                         NaN                        NaN                      NaN                     NaN
+5  ccpd_base                    wiener            0.740           0.607       -0.003                       0.216                      0.105                    0.042                   0.118
+6  ccpd_base                       cls            0.723           0.554        0.007                       0.231                      0.152                    0.080                   0.094
+7  ccpd_base                        rl            0.772           0.675        0.001                       0.168                      0.058                    0.069                   0.103
+8  ccpd_base                        tv            0.789           0.625        0.004                       0.219                      0.146                    0.026                   0.056
+9  ccpd_base  unsharp (effort level 1)              NaN             NaN          NaN                         NaN                        NaN                      NaN                     NaN
+       source psf_mode   other  tv_acc  other_acc  acc_diff  acc_lo  acc_hi  tv_silent  other_silent  silent_diff  silent_lo  silent_hi  plates
+0   ccpd_base    blind  wiener   0.625      0.607     0.018  -0.001   0.037      0.164         0.225       -0.061     -0.090     -0.033     267
+1   ccpd_base    blind     cls   0.625      0.554     0.070   0.055   0.086      0.164         0.201       -0.037     -0.066     -0.009     267
+2   ccpd_base    blind      rl   0.625      0.675    -0.050  -0.075  -0.028      0.164         0.211       -0.047     -0.072     -0.021     267
+3   ccpd_base   oracle  wiener   0.789      0.740     0.049   0.029   0.068      0.134         0.149       -0.015     -0.044      0.010     267
+4   ccpd_base   oracle     cls   0.789      0.723     0.066   0.047   0.086      0.134         0.188       -0.054     -0.085     -0.023     267
+5   ccpd_base   oracle      rl   0.789      0.772     0.017   0.000   0.035      0.134         0.177       -0.043     -0.071     -0.016     267
+6   synthetic    blind  wiener   0.743      0.632     0.111   0.091   0.130      0.081         0.096       -0.015     -0.029      0.000     397
+7   synthetic    blind     cls   0.743      0.613     0.130   0.109   0.151      0.081         0.107       -0.026     -0.043     -0.008     397
+8   synthetic    blind      rl   0.743      0.553     0.190   0.161   0.220      0.081         0.085       -0.004     -0.019      0.013     397
+9   synthetic   oracle  wiener   0.913      0.893     0.020   0.007   0.034      0.031         0.032       -0.001     -0.012      0.009     397
+10  synthetic   oracle     cls   0.913      0.899     0.014  -0.000   0.028      0.031         0.024        0.007     -0.002      0.015     397
+11  synthetic   oracle      rl   0.913      0.625     0.288   0.261   0.322      0.031         0.054       -0.022     -0.033     -0.010     397
+                                          arm                  choice  plates   acc    lo    hi  unrestored  vs_unrestored  vs_lo  vs_hi  silent  silent_unrestored  silent_change  silent_lo  silent_hi  median_restore_ms  tune_acc  tv_minus_wiener_disk  tv_minus_wiener_lo  tv_minus_wiener_hi  tv_minus_cls_disk  tv_minus_cls_lo  tv_minus_cls_hi  tv_minus_rl_disk  tv_minus_rl_lo  tv_minus_rl_hi
+0       motion estimate, transfer (ccpd_base)      lambda=0.001, k=30     210 0.075 0.058 0.095       0.348         -0.273 -0.316 -0.232   0.062              0.124         -0.062     -0.119     -0.005            110.293       NaN                   NaN                 NaN                 NaN                NaN              NaN              NaN               NaN             NaN             NaN
+1  motion estimate, in-domain (captured tune)       lambda=0.03, k=30     210 0.265 0.224 0.310       0.348         -0.083 -0.121 -0.040   0.114              0.124         -0.010     -0.062      0.043            111.670       NaN                   NaN                 NaN                 NaN                NaN              NaN              NaN               NaN             NaN             NaN
+2                 disc kernel (captured tune)  R=4, lambda=0.01, k=10     210 0.433 0.391 0.473       0.348          0.085  0.054  0.118   0.129              0.124          0.005     -0.048      0.062             37.162     0.437                 0.048               0.020               0.075              0.024           -0.001            0.052             0.065           0.037           0.094
+   radius  tune_acc
+0   1.000     0.417
+1   1.500     0.406
+2   2.000     0.417
+3   3.000     0.435
+4   4.000     0.437

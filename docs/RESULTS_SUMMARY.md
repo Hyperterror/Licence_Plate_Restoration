@@ -321,3 +321,137 @@ superseded runs.
      captured plates.
    - Absolute runtime figures as single-process speeds: they were measured with 20 parallel workers.
    - ×2 true-kernel results as an exact oracle: they are approximate.
+6. **"TV deconvolution beats the frozen methods everywhere."** With the estimated kernel on
+   ccpd_base, RL is still better: TV − RL = −5.0 [−7.5, −2.8]. TV's large estimated-kernel gain is
+   on synthetic plates, which are rendered exactly piecewise constant, the ideal case for its prior.
+7. **"TV identifies the defocus of the captured plates."** TV with a disc kernel improves captured
+   plates by +8.5 pts, but tuning accuracy is again flat across R (40.6–43.7%), and it is not
+   significantly better than the frozen disc-kernel CLS (+2.4 [−0.1, 5.2]).
+
+---
+
+# Final-phase additions (Items 1–5, 2026-12-01)
+
+These sections were added after the freeze. The sections above are unchanged. New methods are new
+rows; no frozen record was rerun or changed.
+
+## Item 1: TV-regularised deconvolution
+
+**Method** (`license_plate_restoration/tv_deconv.py`):
+- The objective is `min ½‖h∗f − g‖² + λ·TV(f)`, with isotropic TV.
+- It is solved by ADMM: an FFT solve for the f-step, isotropic shrinkage for the gradient step, then
+  the dual update. The penalty is ρ = 10λ.
+- The sweep is λ ∈ {1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 0.1} × iterations k ∈ {10, 30, 100}.
+- Both kernel arms were run on all 8,400 grid images and the 300 captured plates: 382,200 records,
+  0 errors.
+- The frozen selection, bootstrap and Q1–Q3 code was reused unchanged. As a check, the recomputed
+  Wiener / CLS / RL headline numbers match the frozen file to 1e-16.
+
+**Q1–Q3 for TV** (headline population as above: motion groups, ×1 and ×2):
+
+| Source | Accuracy-best, true / estimated kernel | Q1: lost by PSNR tuning | Q2 gap, upper bound | Q2 gap, lower bound | Q3 silent change, true | Q3 silent change, estimated |
+|---|---|---|---|---|---|---|
+| synthetic | 91.3 / 74.3 | 4.6 [3.2, 6.1] | 26.9 [24.1, 29.9] | 11.9 [9.7, 14.3] | −1.8 [−3.5, 0.0] | +3.2 [1.2, 5.3] |
+| ccpd_base | 78.9 / 62.5 | 0.4 [−0.4, 1.2] | 21.9 [19.2, 24.9] | 14.6 [12.1, 17.1] | +2.6 [−1.4, 6.7] | +5.6 [1.8, 9.3] |
+
+The Q2 upper bound splits by factor:
+
+| Source | ×1 (exact) | ×2 (approximate) |
+|---|---|---|
+| synthetic | 21.9 [18.8, 24.9] | 31.9 [28.5, 35.6] |
+| ccpd_base | 16.8 [13.8, 19.8] | 27.1 [23.6, 31.0] |
+
+**TV minus the frozen methods** (paired over plates, accuracy-best, test, motion groups; pts):
+
+| Source, kernel | vs Wiener | vs CLS | vs RL | Silent rate: TV vs best of others |
+|---|---|---|---|---|
+| synthetic, true | +2.0 [0.7, 3.4] | +1.4 [−0.0, 2.8] | +28.8 [26.1, 32.2] | 3.1% vs 2.4–5.4% |
+| synthetic, estimated | +11.1 [9.1, 13.0] | +13.0 [10.9, 15.1] | +19.0 [16.1, 22.0] | 8.1% vs 8.5–10.7% |
+| ccpd_base, true | +4.9 [2.9, 6.8] | +6.6 [4.7, 8.6] | +1.7 [0.0, 3.5] | 13.4% vs 14.9–18.8% |
+| ccpd_base, estimated | +1.8 [−0.1, 3.7] | +7.0 [5.5, 8.6] | −5.0 [−7.5, −2.8] | 16.4% vs 20.1–22.5% |
+
+Silent-rate differences, TV minus each other method (pts):
+
+| Source, kernel | vs Wiener | vs CLS | vs RL |
+|---|---|---|---|
+| ccpd_base, estimated | −6.1 [−9.0, −3.3] | −3.7 [−6.6, −0.9] | −4.7 [−7.2, −2.1] |
+| ccpd_base, true | −1.5 [−4.4, 1.0] | −5.4 [−8.5, −2.3] | −4.3 [−7.1, −1.6] |
+| synthetic, estimated | −1.5 [−2.9, 0.0] | −2.6 [−4.3, −0.8] | −0.4 [−1.9, 1.3] |
+| synthetic, true | −0.1 [−1.2, 0.9] | +0.7 [−0.2, 1.5] | −2.2 [−3.3, −1.0] |
+
+The estimated-kernel gain on synthetic plates comes mostly from mixed blur. At ×1, accuracy-best
+accuracy is:
+
+| Method | Synthetic mixed, ×1, estimated kernel |
+|---|---|
+| TV | 73.0 |
+| CLS | 59.7 |
+| Wiener | 57.4 |
+| RL | 47.9 |
+
+Here the motion estimate misses the defocus, and TV tolerates the kernel error.
+
+**Ringing.**
+- Measure: flat-region RMS error against the clean plate, ×10⁻³, ×1 test motion images, at the
+  accuracy-best parameter.
+- Flat region: pixels whose 7 × 7 clean neighbourhood has a range < 0.05.
+
+| Source, kernel | Unrestored | Wiener | CLS | TV | TV − CLS |
+|---|---|---|---|---|---|
+| synthetic, true | 102.1 | 81.8 | 56.2 | 14.8 [13.5, 16.2] | −41.4 [−43.6, −39.5] |
+| synthetic, estimated | 102.1 | 153.3 | 69.1 | 30.9 [28.1, 33.9] | −38.2 [−42.8, −34.2] |
+| ccpd_base, true | 50.0 | 58.3 | 47.0 | 29.3 [25.1, 34.1] | −17.6 [−19.6, −15.8] |
+| ccpd_base, estimated | 50.0 | 58.8 | 63.3 | 43.3 [38.2, 48.7] | −20.0 [−24.9, −15.7] |
+
+**Captured plates** (210 test plates; unrestored 34.8%, silent 12.4%):
+
+| TV variant | Choice (tuning plates) | Accuracy [CI] | Change vs unrestored | Silent change |
+|---|---|---|---|---|
+| motion estimate, tuned on ccpd_base | λ = 1e-3, k = 30 | 7.5 [5.8, 9.5] | −27.3 [−31.6, −23.2] | −6.2 [−11.9, −0.5] |
+| motion estimate, tuned on captured | λ = 0.03, k = 30 | 26.5 [22.4, 31.0] | −8.3 [−12.1, −4.0] | −1.0 [−6.2, 4.3] |
+| disc kernel, tuned on captured | R = 4, λ = 0.01, k = 10 | 43.3 [39.1, 47.3] | **+8.5 [5.4, 11.8]** | +0.5 [−4.8, 6.2] |
+
+- The disc-kernel TV against the frozen disc-kernel choices:
+
+| Frozen disc-kernel method | TV − frozen |
+|---|---|
+| Wiener | +4.8 [2.0, 7.5] |
+| CLS | +2.4 [−0.1, 5.2] |
+| RL | +6.5 [3.7, 9.4] |
+
+- Tuning accuracy across R = 1, 1.5, 2, 3, 4 is flat: 41.7, 40.6, 41.7, 43.5, 43.7.
+
+**Runtime.**
+- Median restore time at the selected parameter, measured inside the benchmark with about 20
+  parallel workers: 117 ms at ×1 and 19 ms at ×2. That compares with 3–4 ms for Wiener / CLS and
+  268 ms for RL, measured the same way.
+- About 3.4 ms per ADMM iteration at ×1. The single-process timing is in the addendum below.
+
+**Takeaways.**
+- **Does a piecewise-constant prior reduce silent failures?**
+  - With the true kernel, TV is the most accurate method on both sources.
+  - It does not create more silent failures than the linear filters, and it creates fewer than
+    CLS/RL on ccpd_base.
+  - With the estimated kernel, it adds fewer silent failures than every frozen method on ccpd_base
+    (−3.7 to −6.1 pts) and fewer than CLS on synthetic plates. It still adds some relative to
+    unrestored images (+3.2 / +5.6).
+  - The mechanism is visible in the ringing measure: TV removes most of the flat-region artefacts
+    that Wiener and CLS leave.
+- **Does it help on real blur?**
+  - With the motion estimate, no: like every motion-kernel method, it loses to doing nothing.
+  - With a heavily regularised disc kernel, yes: +8.5 [5.4, 11.8] pts. That is the largest
+    captured-plate gain so far, but not significantly above disc-kernel CLS, and the radius is
+    still not identified.
+- **Caveat on Q1.** PSNR is a worse proxy for TV than for the linear filters on synthetic plates:
+  4.6 pts are lost, mostly in mixed ×1 cells, at 10.6–11.8 pts.
+
+**Figures** (`experiments/results/ocr/benchmark_v2/tv/analysis/figures/`):
+
+| Path | Content |
+|---|---|
+| `tv_accuracy_vs_lambda_synthetic_x1.png` | Accuracy vs λ per iteration count, true and estimated kernel, per smear band. |
+| `tv_outcomes_synthetic.png`, `tv_outcomes_ccpd_base.png` | Correct / honest / silent shares per method (with TV) and smear band, true kernel. |
+| `tv_ringing_example.png` | One plate (23–31 px smear, 30 dB, true kernel): Wiener and CLS ringing against TV. |
+
+**Tables:** `tv/analysis/` (`headlines_tv.csv`, `head_to_head.csv`, `ringing.csv`,
+`captured_tv.csv`, `selected_parameters_tv.csv`, `frozen_check.csv`).
