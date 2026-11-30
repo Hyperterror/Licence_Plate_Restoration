@@ -154,6 +154,33 @@ def centre_kernel(kernel: np.ndarray) -> np.ndarray:
     return k / s if s > 0 else k
 
 
+def centre_exact(kernel: np.ndarray) -> np.ndarray:
+    """Integer centring, then the sub-pixel remainder (used on the final kernel)."""
+    k = centre_kernel(kernel)
+    size = k.shape[0]
+    # Sub-pixel remainder (|offset| <= 0.5): a linear-interpolation shift moves
+    # the centre of mass by exactly the shift and keeps k >= 0 and sum 1.  An
+    # off-centre kernel would otherwise be phase-shifted by the restoration
+    # (``centre="auto"``), which gives it negative lobes that RL refuses.
+    for _ in range(2):
+        if k.sum() <= 0:
+            break
+        idx = np.arange(size)
+        for axis in (0, 1):
+            prof = k.sum(axis=1 - axis)
+            d = size // 2 - (prof * idx).sum() / prof.sum()     # wanted shift
+            if abs(d) < 1e-9:
+                continue
+            step = 1 if d > 0 else -1
+            moved = np.roll(k, step, axis=axis)
+            edge = [slice(None)] * 2
+            edge[axis] = 0 if step > 0 else size - 1
+            moved[tuple(edge)] = 0.0                            # no wrap-around
+            k = (1 - abs(d)) * k + abs(d) * moved
+        k = k / k.sum()
+    return k
+
+
 def clean_kernel(kernel: np.ndarray, threshold: float) -> np.ndarray:
     k = np.maximum(np.asarray(kernel, dtype=np.float64), 0.0)
     if k.max() <= 0:
@@ -267,7 +294,7 @@ def estimate_kernel_l0(image, kernel_size: int, params: L0Params | None = None,
             lam = max(lam / p.lam_decay, p.lam_min)
     info = {"levels": len(levels), "polarity": s, "background": b, "seed": seed,
             "ms": (time.perf_counter() - start) * 1000.0}
-    return L0Result(psf=k.astype(np.float64), latent=x, info=info)
+    return L0Result(psf=centre_exact(k), latent=x, info=info)
 
 
 def kernel_similarity(a: np.ndarray, b: np.ndarray) -> float:

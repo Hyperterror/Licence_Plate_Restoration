@@ -9,6 +9,7 @@ from license_plate_restoration.degradation import blur_fft
 from license_plate_restoration.l0_text_deblur import (
     L0Params,
     background_level,
+    centre_exact,
     centre_kernel,
     estimate_kernel_l0,
     kernel_similarity,
@@ -86,3 +87,18 @@ def test_helpers() -> None:
     assert background_level(img) == pytest.approx(0.8, abs=0.02)
     z, s, b = polarity_normalise(img)
     assert s == -1 and z.max() == pytest.approx(0.7, abs=0.02)
+
+
+def test_kernel_is_exactly_centred_so_rl_accepts_it() -> None:
+    from license_plate_restoration.restoration import psf_centre_offset, richardson_lucy_filter
+    rng = np.random.default_rng(11)
+    k = np.zeros((15, 15))
+    k[5:8, 6:11] = rng.random((3, 5))                  # off-centre blob
+    c = centre_exact(k)
+    off = psf_centre_offset(c)
+    assert abs(off[0]) < 1e-6 and abs(off[1]) < 1e-6
+    assert psf_is_valid(c) and c.min() >= 0
+    img = np.full((40, 60), 0.5)
+    img[10:30, 20:25] = 0.1
+    out = richardson_lucy_filter(img, c, iterations=3)   # raised before the fix
+    assert np.isfinite(out).all()
