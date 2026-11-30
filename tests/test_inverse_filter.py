@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from conftest import float32_image_strategy
+from conftest import even_x2_kernel, float32_image_strategy
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -211,23 +211,28 @@ def test_even_sized_psf_is_restored_without_a_half_pixel_shift() -> None:
 
 
 def test_even_stored_kernel_keeps_the_decimated_plate_aligned() -> None:
-    """The dataset's own factor-2 path: full kernel -> blur -> decimate.
+    """The dataset's factor-2 path: full kernel -> blur -> decimate.
 
-    The stored `_psf` is `effective_psf(combined, 2)`, even-sided here, so
-    this is the geometry step 4.3 will inherit.  Auto centres the plate on
-    the reference to 0.003 px and halves the error of the pixel rule.
+    The stored ``_psf`` is ``effective_psf(combined, 2)``: odd and centred, so
+    ``centre="auto"`` and ``centre="pixel"`` agree and the plate stays aligned.
+    An even, half-pixel-centred kernel from another caller (hand-built here)
+    still needs ``"auto"``, which halves the error of the pixel rule.
     """
     plate = _plate()
     full = combine_psfs(make_motion_psf(15, 20.0), make_defocus_psf(3))
-    stored = effective_psf(full, 2)
-
-    assert stored.shape[0] % 2 == 0                     # even, hence ambiguous
     observed = downsample(blur_fft(plate, full), 2)
     reference = downsample(plate, 2)
 
-    auto = inverse_filter(observed, stored, eps=1e-2, profile="none")
-    pixel = inverse_filter(observed, stored, eps=1e-2, profile="none",
-                           centre="pixel")
+    stored = effective_psf(full, 2)
+    assert stored.shape[0] % 2 == 1                      # odd, so unambiguous
+    on_stored = inverse_filter(observed, stored, eps=1e-2, profile="none")
+    assert np.array_equal(on_stored, inverse_filter(observed, stored, eps=1e-2, profile="none", centre="pixel"))
+    assert abs(_centroid(on_stored) - _centroid(reference)) < 0.05
+
+    even = even_x2_kernel(full)
+    assert even.shape[0] % 2 == 0                        # even, hence ambiguous
+    auto = inverse_filter(observed, even, eps=1e-2, profile="none")
+    pixel = inverse_filter(observed, even, eps=1e-2, profile="none", centre="pixel")
 
     assert _rmse(reference, auto, 12) < 0.5 * _rmse(reference, pixel, 12)
     assert abs(_centroid(auto) - _centroid(reference)) < 0.05
