@@ -44,3 +44,9 @@ experiments/results/ocr/benchmark_v2/analysis_x1_prerun/results_selected.csv
 experiments/results/real_blur/ccpd_blur_real.npz
 experiments/results/ocr/benchmark_v2/e5/e5_fixed_k_results.csv
 experiments/results/ocr/benchmark_v2/real_disk/disk_results.csv
+
+# Final phase (Items 1-3): raw records are large; kept in the Drive archive
+experiments/results/ocr/benchmark_v2/l0/results_l0.csv
+experiments/results/ocr/benchmark_v2/l0/results_l0_real.csv
+experiments/results/ocr/benchmark_v2/l0/kernels/
+experiments/results/ocr/benchmark_v2/l0_pilot_*/
