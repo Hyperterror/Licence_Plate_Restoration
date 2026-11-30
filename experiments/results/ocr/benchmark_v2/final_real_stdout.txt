@@ -1,0 +1,3 @@
+50 plates, 50 rows; 1850 records done, 400 to run in 50 rows
+  50/50 rows, 9 s (0.18 s/row wall)
+done: 50 rows in 9 s

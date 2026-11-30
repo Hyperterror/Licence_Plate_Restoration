@@ -1,0 +1,2 @@
+1050 plates, 8400 rows; 642064 records done, 0 to run in 0 rows
+done: 0 rows in 0 s

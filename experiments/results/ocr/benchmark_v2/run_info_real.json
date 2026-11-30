@@ -1,0 +1,8 @@
+{
+  "rows_run": 250,
+  "records_run": 11250,
+  "wall_s": 118.07603789994027,
+  "workers": 20,
+  "x2_kernel": "stored",
+  "seed_from": null
+}

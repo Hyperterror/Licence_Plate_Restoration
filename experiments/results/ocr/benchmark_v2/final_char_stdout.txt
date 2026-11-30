@@ -1,0 +1,33 @@
+seeded 81372 character-mode reads from experiments\results\ocr\benchmark\char_results.csv
+5930 images, 52495 character-mode reads to run (81372 done)
+  200/5930 images, 83 s
+  400/5930 images, 162 s
+  600/5930 images, 250 s
+  800/5930 images, 332 s
+  1000/5930 images, 408 s
+  1200/5930 images, 492 s
+  1400/5930 images, 569 s
+  1600/5930 images, 651 s
+  1800/5930 images, 734 s
+  2000/5930 images, 828 s
+  2200/5930 images, 919 s
+  2400/5930 images, 995 s
+  2600/5930 images, 1079 s
+  2800/5930 images, 1153 s
+  3000/5930 images, 1238 s
+  3200/5930 images, 1322 s
+  3400/5930 images, 1398 s
+  3600/5930 images, 1459 s
+  3800/5930 images, 1514 s
+  4000/5930 images, 1570 s
+  4200/5930 images, 1617 s
+  4400/5930 images, 1669 s
+  4600/5930 images, 1727 s
+  4800/5930 images, 1784 s
+  5000/5930 images, 1841 s
+  5200/5930 images, 1899 s
+  5400/5930 images, 1952 s
+  5600/5930 images, 2002 s
+  5800/5930 images, 2009 s
+  5930/5930 images, 2015 s
+done in 2016 s
