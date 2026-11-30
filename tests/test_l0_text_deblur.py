@@ -49,7 +49,7 @@ def test_output_kernel_is_valid() -> None:
     f = _text_like()
     for h in (make_motion_psf(3, 100.0), make_defocus_psf(2.0)):
         res = estimate_kernel_l0(blur_fft(f, h), 15)
-        assert res.psf.shape == (15, 15)
+        assert res.psf.shape == (19, 19)          # 15 + 2 px of centring room per side
         assert psf_is_valid(res.psf)
 
 
@@ -102,3 +102,14 @@ def test_kernel_is_exactly_centred_so_rl_accepts_it() -> None:
     img[10:30, 20:25] = 0.1
     out = richardson_lucy_filter(img, c, iterations=3)   # raised before the fix
     assert np.isfinite(out).all()
+
+
+def test_centring_does_not_lose_mass_at_the_border() -> None:
+    from license_plate_restoration.restoration import psf_centre_offset
+    k = np.zeros((9, 9))
+    k[0, 3:7] = 1.0                                   # mass on the top row
+    k[4, 4] = 0.5
+    c = centre_exact(k)
+    off = psf_centre_offset(c)
+    assert abs(off[0]) < 1e-6 and abs(off[1]) < 1e-6
+    assert c.sum() == pytest.approx(1.0) and psf_is_valid(c)

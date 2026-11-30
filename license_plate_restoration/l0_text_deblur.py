@@ -155,8 +155,14 @@ def centre_kernel(kernel: np.ndarray) -> np.ndarray:
 
 
 def centre_exact(kernel: np.ndarray) -> np.ndarray:
-    """Integer centring, then the sub-pixel remainder (used on the final kernel)."""
-    k = centre_kernel(kernel)
+    """Integer centring, then the sub-pixel remainder (used on the final kernel).
+
+    The kernel is first padded by 2 px per side (it stays odd), so that neither
+    shift cuts off mass at the border; the output is therefore 4 px larger."""
+    k0 = np.asarray(kernel, dtype=np.float64)
+    k = np.zeros((k0.shape[0] + 4, k0.shape[1] + 4))
+    k[2:-2, 2:-2] = k0
+    k = centre_kernel(k)
     size = k.shape[0]
     # Sub-pixel remainder (|offset| <= 0.5): a linear-interpolation shift moves
     # the centre of mass by exactly the shift and keeps k >= 0 and sum 1.  An
