@@ -21,6 +21,7 @@ from license_plate_restoration.degradation import (
     run_degradation_grid,
 )
 from license_plate_restoration.psf_builder import make_defocus_psf, make_motion_psf
+from license_plate_restoration.restoration import psf_centre_offset
 
 N_PLATES = 3
 
@@ -52,9 +53,11 @@ def test_effective_psf_factor2_shrinks_and_normalises() -> None:
     psf = make_motion_psf(6, 0.0)            # 13 x 13
     out = effective_psf(psf, 2)
 
-    assert out.shape == (6, 6)               # 13 // 2
+    assert out.shape == (7, 7)               # odd: 2 * ceil(6 / 2) + 1
     assert out.dtype == np.float32
     assert abs(float(out.sum()) - 1.0) < 1e-5
+    assert float(out.min()) >= 0.0           # non-negative (safe for Richardson-Lucy)
+    assert psf_centre_offset(out) == (0.0, 0.0)   # centred: no half-pixel ramp needed
     # half the smear width in low-resolution pixels
     assert out.shape[1] < psf.shape[1]
 
@@ -122,12 +125,15 @@ def test_grid_images_and_psfs_are_consistent(tmp_path: Path) -> None:
             assert abs(float(psf.sum()) - 1.0) < 1e-5
 
             # The stored kernel must be expressed in the image's own pixels, so
-            # the factor-2 kernel is about half the width of the native one.
+            # the factor-2 kernel is about half the width of the native one,
+            # and always odd: 2 * ceil(r / 2) + 1 for a native radius r.
             if row["downsample_factor"] == 1:
                 native_psf_size[row["plate_id"]] = psf.shape[0]
             else:
                 native = native_psf_size[row["plate_id"]]
-                assert abs(psf.shape[0] - native / 2) <= 1
+                radius = native // 2
+                assert psf.shape[0] == 2 * -(-radius // 2) + 1
+                assert psf.shape[0] % 2 == 1
 
 
 def test_grid_keeps_psf_per_blur_condition(tmp_path: Path) -> None:
