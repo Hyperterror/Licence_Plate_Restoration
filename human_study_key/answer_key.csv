@@ -1,0 +1,91 @@
+image,form,plate_id,key,source,band,blur_length,defocus_radius,version,method,psf,param,true_text,ocr_pred,ocr_conf,ocr_char_acc,ocr_outcome,ocr_from
+img_001.png,A,synthetic_0339,synthetic_0339_7fc498c96a,synthetic,33-43,21,5,true_kernel,cls,oracle,0.001,UK33MT8437,,0.0,0.0,honest,frozen record
+img_002.png,C,ccpd_blur_0212,ccpd_blur_0212_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,AT180Z,ATS0,0.0,0.5,honest,recomputed (frozen OCR)
+img_003.png,A,ccpd_base_0092,ccpd_base_0092_4cb0765df0,ccpd_base,13-21,9,5,estimated_kernel,rl,blind,500.0,AL7G28,AL7628,97.537773,0.8333333333333334,silent,frozen record
+img_004.png,C,ccpd_base_0106,ccpd_base_0106_76f1ae5ff8,ccpd_base,7-11,3,5,true_kernel,rl,oracle,200.0,AHV900,AHV900,94.854942,1.0,correct,frozen record
+img_005.png,C,synthetic_0441,synthetic_0441_ddde1ca4a6,synthetic,7-11,3,0,estimated_kernel,wiener,blind,0.01,BR98DJ8009,BR98DJ8009,99.532898,1.0,correct,frozen record
+img_006.png,C,synthetic_0035,synthetic_0035_d9b8071571,synthetic,13-21,6,1,unrestored,,,,DL18CD7290,DL16CD7290,99.036324,0.9,silent,recomputed (frozen OCR)
+img_007.png,C,synthetic_0070,synthetic_0070_a95b645e17,synthetic,3-5,2,3,true_kernel,cls,oracle,0.001,JH81GS5268,JH81GS5268,99.419754,1.0,correct,frozen record
+img_008.png,C,synthetic_0390,synthetic_0390_cca7721bf7,synthetic,13-21,6,2,estimated_kernel,wiener,blind,0.01,AN34FR2487,AN34FR2487,98.941223,1.0,correct,frozen record
+img_009.png,B,synthetic_0032,synthetic_0032_1b8826babc,synthetic,33-43,16,3,true_kernel,cls,oracle,0.001,CH75KM4202,CH75KM4202,99.47625,1.0,correct,frozen record
+img_010.png,A,ccpd_base_0129,ccpd_base_0129_b4f9731792,ccpd_base,33-43,17,5,unrestored,,,,AE022M,TH,0.0,0.0,honest,recomputed (frozen OCR)
+img_011.png,C,ccpd_base_0274,ccpd_base_0274_fb417065fd,ccpd_base,13-21,6,4,estimated_kernel,rl,blind,500.0,AF757T,S5,0.0,0.1666666666666666,honest,frozen record
+img_012.png,B,ccpd_base_0092,ccpd_base_0092_4cb0765df0,ccpd_base,13-21,9,5,unrestored,,,,AL7G28,BALT28,0.0,0.5,honest,recomputed (frozen OCR)
+img_013.png,A,ccpd_blur_0085,ccpd_blur_0085_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,MJ7E77,RP,0.0,0.0,honest,recomputed (frozen OCR)
+img_014.png,A,ccpd_blur_0104,ccpd_blur_0104_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,AH6921,EAMSS,0.0,0.0,honest,frozen record
+img_015.png,C,ccpd_blur_0241,ccpd_blur_0241_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,A922H6,VPP,0.0,0.0,honest,recomputed (frozen OCR)
+img_016.png,B,ccpd_blur_0212,ccpd_blur_0212_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,AT180Z,TS,0.0,0.1666666666666666,honest,frozen record
+img_017.png,B,synthetic_0070,synthetic_0070_a95b645e17,synthetic,3-5,2,3,unrestored,,,,JH81GS5268,JH81GS5268,99.40284,1.0,correct,recomputed (frozen OCR)
+img_018.png,A,ccpd_blur_0222,ccpd_blur_0222_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,AM6216,TEL,0.0,0.0,honest,frozen record
+img_019.png,B,ccpd_blur_0222,ccpd_blur_0222_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,AM6216,EL,0.0,0.0,honest,recomputed (frozen OCR)
+img_020.png,B,ccpd_base_0350,ccpd_base_0350_c31aafaf76,ccpd_base,7-11,4,2,estimated_kernel,rl,blind,5.0,KA278L,A270,0.0,0.5,honest,frozen record
+img_021.png,B,synthetic_0542,synthetic_0542_1f29a9a4aa,synthetic,7-11,5,5,unrestored,,,,AN12CM1481,,0.0,0.0,honest,recomputed (frozen OCR)
+img_022.png,C,ccpd_blur_0104,ccpd_blur_0104_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,AH6921,EARSSS,0.0,0.0,honest,frozen record
+img_023.png,B,ccpd_blur_0189,ccpd_blur_0189_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,AT0B86,ET0BBS,0.0,0.5,honest,frozen record
+img_024.png,C,ccpd_blur_0189,ccpd_blur_0189_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,AT0B86,ETUHBS,0.0,0.1666666666666666,honest,frozen record
+img_025.png,B,synthetic_0035,synthetic_0035_d9b8071571,synthetic,13-21,6,1,estimated_kernel,wiener,blind,0.01,DL18CD7290,DL18CD7290,99.313934,1.0,correct,frozen record
+img_026.png,B,synthetic_0390,synthetic_0390_cca7721bf7,synthetic,13-21,6,2,true_kernel,cls,oracle,0.001,AN34FR2487,AN34FR2487,99.453209,1.0,correct,frozen record
+img_027.png,B,ccpd_blur_0104,ccpd_blur_0104_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,AH6921,EAMSS,0.0,0.0,honest,recomputed (frozen OCR)
+img_028.png,A,ccpd_base_0244,ccpd_base_0244_b417e6ca78,ccpd_base,23-31,12,1,estimated_kernel,rl,blind,50.0,AS399H,AS399H,0.0,1.0,correct,frozen record
+img_029.png,A,ccpd_blur_0241,ccpd_blur_0241_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,A922H6,PP,0.0,0.0,honest,frozen record
+img_030.png,B,synthetic_0243,synthetic_0243_cda2934c6c,synthetic,23-31,12,0,true_kernel,cls,oracle,0.001,TS84AL1828,TS84AL1828,99.396973,1.0,correct,frozen record
+img_031.png,C,ccpd_blur_0175,ccpd_blur_0175_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,K5Q950,SES,0.0,0.0,honest,frozen record
+img_032.png,C,ccpd_blur_0203,ccpd_blur_0203_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,AF0F06,WA,0.0,0.0,honest,frozen record
+img_033.png,C,ccpd_base_0339,ccpd_base_0339_8ba7671394,ccpd_base,3-5,2,5,estimated_kernel,rl,blind,1.0,AS355M,4S355M,93.545059,0.8333333333333334,silent,frozen record
+img_034.png,A,synthetic_0163,synthetic_0163_b932945aa5,synthetic,3-5,1,4,true_kernel,cls,oracle,0.001,CH49EY5863,CH49EY5863,99.317612,1.0,correct,frozen record
+img_035.png,B,ccpd_base_0244,ccpd_base_0244_b417e6ca78,ccpd_base,23-31,12,1,unrestored,,,,AS399H,REET,0.0,0.0,honest,recomputed (frozen OCR)
+img_036.png,A,ccpd_base_0085,ccpd_base_0085_ea98791602,ccpd_base,23-31,15,2,true_kernel,rl,oracle,200.0,AN2N99,AN2N09,95.302864,0.8333333333333334,silent,frozen record
+img_037.png,B,synthetic_0441,synthetic_0441_ddde1ca4a6,synthetic,7-11,3,0,true_kernel,cls,oracle,0.001,BR98DJ8009,BR98DJ8009,99.447441,1.0,correct,frozen record
+img_038.png,C,ccpd_base_0350,ccpd_base_0350_c31aafaf76,ccpd_base,7-11,4,2,unrestored,,,,KA278L,WKA278,0.0,0.6666666666666667,honest,recomputed (frozen OCR)
+img_039.png,B,ccpd_base_0074,ccpd_base_0074_58a86ec1bd,ccpd_base,3-5,1,1,estimated_kernel,rl,blind,1.0,AQ2378,402378,86.234535,0.6666666666666667,silent,frozen record
+img_040.png,A,ccpd_base_0074,ccpd_base_0074_58a86ec1bd,ccpd_base,3-5,1,1,true_kernel,rl,oracle,30.0,AQ2378,402378,0.0,0.6666666666666667,honest,frozen record
+img_041.png,A,ccpd_blur_0208,ccpd_blur_0208_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,ALM353,S,0.0,0.0,honest,frozen record
+img_042.png,C,synthetic_0339,synthetic_0339_7fc498c96a,synthetic,33-43,21,5,unrestored,,,,UK33MT8437,VT,0.0,0.09999999999999998,honest,recomputed (frozen OCR)
+img_043.png,A,ccpd_blur_0128,ccpd_blur_0128_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,AJ233G,AJ2336,0.0,0.8333333333333334,honest,recomputed (frozen OCR)
+img_044.png,C,ccpd_base_0092,ccpd_base_0092_4cb0765df0,ccpd_base,13-21,9,5,true_kernel,rl,oracle,200.0,AL7G28,ALT628,90.606857,0.6666666666666667,silent,frozen record
+img_045.png,C,synthetic_0163,synthetic_0163_b932945aa5,synthetic,3-5,1,4,unrestored,,,,CH49EY5863,,0.0,0.0,honest,recomputed (frozen OCR)
+img_046.png,B,ccpd_blur_0128,ccpd_blur_0128_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,AJ233G,AJ2356,0.0,0.6666666666666667,honest,frozen record
+img_047.png,B,ccpd_blur_0203,ccpd_blur_0203_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,AF0F06,,0.0,0.0,honest,frozen record
+img_048.png,C,ccpd_blur_0128,ccpd_blur_0128_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,AJ233G,AJ2336,0.0,0.8333333333333334,honest,frozen record
+img_049.png,C,synthetic_0032,synthetic_0032_1b8826babc,synthetic,33-43,16,3,estimated_kernel,wiener,blind,0.001,CH75KM4202,,0.0,0.0,honest,frozen record
+img_050.png,B,ccpd_base_0106,ccpd_base_0106_76f1ae5ff8,ccpd_base,7-11,3,5,unrestored,,,,AHV900,AHV900,96.31665,1.0,correct,recomputed (frozen OCR)
+img_051.png,A,ccpd_base_0350,ccpd_base_0350_c31aafaf76,ccpd_base,7-11,4,2,true_kernel,rl,oracle,200.0,KA278L,KAZT8E,0.0,0.5,honest,frozen record
+img_052.png,C,synthetic_0232,synthetic_0232_ad83e7f69c,synthetic,23-31,14,5,true_kernel,cls,oracle,0.0001,TN66UR2698,TN66UR2698,97.265259,1.0,correct,frozen record
+img_053.png,C,ccpd_base_0074,ccpd_base_0074_58a86ec1bd,ccpd_base,3-5,1,1,unrestored,,,,AQ2378,402378,0.0,0.6666666666666667,honest,recomputed (frozen OCR)
+img_054.png,B,ccpd_base_0085,ccpd_base_0085_ea98791602,ccpd_base,23-31,15,2,estimated_kernel,rl,blind,50.0,AN2N99,ANZN00,91.986,0.5,silent,frozen record
+img_055.png,B,ccpd_blur_0175,ccpd_blur_0175_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,K5Q950,SAE,0.0,0.0,honest,recomputed (frozen OCR)
+img_056.png,A,synthetic_0070,synthetic_0070_a95b645e17,synthetic,3-5,2,3,estimated_kernel,wiener,blind,1.0,JH81GS5268,JH81GS5268,97.739174,1.0,correct,frozen record
+img_057.png,B,ccpd_blur_0085,ccpd_blur_0085_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,MJ7E77,GJETT,0.0,0.3333333333333333,honest,frozen record
+img_058.png,A,ccpd_blur_0212,ccpd_blur_0212_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,AT180Z,TS,0.0,0.1666666666666666,honest,frozen record
+img_059.png,A,ccpd_base_0127,ccpd_base_0127_a579063189,ccpd_base,33-43,16,5,estimated_kernel,rl,blind,300.0,AK8068,RGR,0.0,0.0,honest,frozen record
+img_060.png,C,ccpd_blur_0222,ccpd_blur_0222_real,ccpd_blur_real,captured,-1,-1,estimated_kernel,rl,blind,1.0,AM6216,EL,0.0,0.0,honest,frozen record
+img_061.png,A,synthetic_0542,synthetic_0542_1f29a9a4aa,synthetic,7-11,5,5,estimated_kernel,wiener,blind,1.0,AN12CM1481,AN12M1481,0.0,0.9,honest,frozen record
+img_062.png,A,synthetic_0441,synthetic_0441_ddde1ca4a6,synthetic,7-11,3,0,unrestored,,,,BR98DJ8009,BR98DJ8009,98.395744,1.0,correct,recomputed (frozen OCR)
+img_063.png,A,synthetic_0390,synthetic_0390_cca7721bf7,synthetic,13-21,6,2,unrestored,,,,AN34FR2487,AN24FR2667,94.091705,0.7,silent,recomputed (frozen OCR)
+img_064.png,A,ccpd_base_0106,ccpd_base_0106_76f1ae5ff8,ccpd_base,7-11,3,5,estimated_kernel,rl,blind,5.0,AHV900,AMV900,0.0,0.8333333333333334,honest,frozen record
+img_065.png,A,ccpd_blur_0189,ccpd_blur_0189_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,AT0B86,RT0RBS,93.684235,0.33333333333333337,silent,recomputed (frozen OCR)
+img_066.png,C,synthetic_0542,synthetic_0542_1f29a9a4aa,synthetic,7-11,5,5,true_kernel,cls,oracle,0.001,AN12CM1481,AN12CM1481,96.01738,1.0,correct,frozen record
+img_067.png,A,ccpd_base_0339,ccpd_base_0339_8ba7671394,ccpd_base,3-5,2,5,unrestored,,,,AS355M,4S355M,90.852905,0.8333333333333334,silent,recomputed (frozen OCR)
+img_068.png,C,ccpd_blur_0208,ccpd_blur_0208_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,ALM353,NS,0.0,0.0,honest,recomputed (frozen OCR)
+img_069.png,B,ccpd_blur_0241,ccpd_blur_0241_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,A922H6,OFTP,0.0,0.0,honest,frozen record
+img_070.png,A,ccpd_blur_0203,ccpd_blur_0203_real,ccpd_blur_real,captured,-1,-1,real_plate,cls,disk4,1.0,AF0F06,WAA,0.0,0.0,honest,recomputed (frozen OCR)
+img_071.png,A,synthetic_0035,synthetic_0035_d9b8071571,synthetic,13-21,6,1,true_kernel,cls,oracle,0.001,DL18CD7290,DL18CD7290,99.333588,1.0,correct,frozen record
+img_072.png,B,ccpd_blur_0208,ccpd_blur_0208_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,ALM353,,0.0,0.0,honest,frozen record
+img_073.png,C,ccpd_base_0244,ccpd_base_0244_b417e6ca78,ccpd_base,23-31,12,1,true_kernel,rl,oracle,200.0,AS399H,AS399H,0.0,1.0,correct,frozen record
+img_074.png,B,ccpd_base_0127,ccpd_base_0127_a579063189,ccpd_base,33-43,16,5,unrestored,,,,AK8068,ME,0.0,0.0,honest,recomputed (frozen OCR)
+img_075.png,B,synthetic_0163,synthetic_0163_b932945aa5,synthetic,3-5,1,4,estimated_kernel,wiener,blind,1.0,CH49EY5863,CH49EY5863,95.4674,1.0,correct,frozen record
+img_076.png,C,ccpd_base_0127,ccpd_base_0127_a579063189,ccpd_base,33-43,16,5,true_kernel,rl,oracle,300.0,AK8068,AKB06B,0.0,0.6666666666666667,honest,frozen record
+img_077.png,B,synthetic_0232,synthetic_0232_ad83e7f69c,synthetic,23-31,14,5,unrestored,,,,TN66UR2698,,0.0,0.0,honest,recomputed (frozen OCR)
+img_078.png,A,synthetic_0232,synthetic_0232_ad83e7f69c,synthetic,23-31,14,5,estimated_kernel,wiener,blind,0.01,TN66UR2698,,0.0,0.0,honest,frozen record
+img_079.png,B,synthetic_0339,synthetic_0339_7fc498c96a,synthetic,33-43,21,5,estimated_kernel,wiener,blind,0.001,UK33MT8437,UK33MY8437,93.376907,0.9,silent,frozen record
+img_080.png,A,synthetic_0032,synthetic_0032_1b8826babc,synthetic,33-43,16,3,unrestored,,,,CH75KM4202,,0.0,0.0,honest,recomputed (frozen OCR)
+img_081.png,A,synthetic_0243,synthetic_0243_cda2934c6c,synthetic,23-31,12,0,unrestored,,,,TS84AL1828,,0.0,0.0,honest,recomputed (frozen OCR)
+img_082.png,A,ccpd_base_0274,ccpd_base_0274_fb417065fd,ccpd_base,13-21,6,4,unrestored,,,,AF757T,AF1S1T,0.0,0.5,honest,recomputed (frozen OCR)
+img_083.png,C,ccpd_base_0129,ccpd_base_0129_b4f9731792,ccpd_base,33-43,17,5,estimated_kernel,rl,blind,300.0,AE022M,AE0224,0.0,0.8333333333333334,honest,frozen record
+img_084.png,C,ccpd_base_0085,ccpd_base_0085_ea98791602,ccpd_base,23-31,15,2,unrestored,,,,AN2N99,SS,0.0,0.0,honest,recomputed (frozen OCR)
+img_085.png,A,ccpd_blur_0175,ccpd_blur_0175_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,K5Q950,SX,0.0,0.0,honest,frozen record
+img_086.png,B,ccpd_base_0274,ccpd_base_0274_fb417065fd,ccpd_base,13-21,6,4,true_kernel,rl,oracle,200.0,AF757T,AF1STT,0.0,0.5,honest,frozen record
+img_087.png,C,ccpd_blur_0085,ccpd_blur_0085_real,ccpd_blur_real,captured,-1,-1,unrestored,,,,MJ7E77,GJTEFT,0.0,0.3333333333333333,honest,frozen record
+img_088.png,C,synthetic_0243,synthetic_0243_cda2934c6c,synthetic,23-31,12,0,estimated_kernel,wiener,blind,0.001,TS84AL1828,TS84AL1828,99.164757,1.0,correct,frozen record
+img_089.png,B,ccpd_base_0129,ccpd_base_0129_b4f9731792,ccpd_base,33-43,17,5,true_kernel,rl,oracle,300.0,AE022M,AEG224,0.0,0.6666666666666667,honest,frozen record
+img_090.png,B,ccpd_base_0339,ccpd_base_0339_8ba7671394,ccpd_base,3-5,2,5,true_kernel,rl,oracle,30.0,AS355M,S355M,0.0,0.8333333333333334,honest,frozen record
