@@ -32,8 +32,9 @@ Edge spread function -> line spread function -> PSF model
   the smaller residual wins.
 * **Angle sign.**  ``theta`` and ``180 - theta`` have the same projections on
   both axes.  The tie is broken by a 2-D fit of the margin pixels of the four
-  corner patches (clean model: margin level outside, one plate level inside,
-  blurred with each candidate kernel by ``blur_fft``).
+  corner patches (clean model: margin level outside, three plate rings with
+  their own levels inside, blurred with each candidate kernel by
+  ``blur_fft``).
 
 Limitation: the method needs the border to have been blurred together with the
 plate.  On the captured ccpd_blur plates the margin was added *after* capture,
@@ -171,29 +172,37 @@ def _fit_profiles(profiles: dict[str, np.ndarray], px: np.ndarray, py: np.ndarra
     return total
 
 
-def _corner_residual(image: np.ndarray, psf: np.ndarray, m: int, size: int) -> float:
+RING_DEPTHS = (0, 2, 6)        # plate rings (px from the border, x1) with their own level
+
+
+def _corner_residual(image: np.ndarray, psf: np.ndarray, m: int, size: int,
+                     factor: int = 1) -> float:
     """2-D residual of the four corner patches for one kernel (sign test).
 
     Only margin pixels count: there the image is the known margin level plus the
-    plate's spill, ``b * (h * plate indicator)``, with one level ``b`` per corner
-    fitted by least squares; the spill pattern differs between theta and
-    180 - theta."""
+    plate's spill.  The plate near its border is modelled as three rings (depth
+    0-2, 2-6 and >= 6 px: frame / rim, near interior, interior) with one level
+    each, fitted by least squares per corner; the spill pattern differs between
+    theta and 180 - theta.  (One plate level was too crude: on a framed plate it
+    fitted the true kernel worse than the mirrored one.)"""
     img = np.asarray(image, dtype=np.float64)
     h, w = img.shape
-    inside = np.zeros_like(img)
-    inside[m:h - m, m:w - m] = 1.0
-    outside = blur_fft(1.0 - inside, psf) * MARGIN_LEVEL
-    inner = blur_fft(inside, psf)
+    rr, cc = np.mgrid[:h, :w]
+    depth = np.minimum.reduce([rr - m, h - m - 1 - rr, cc - m, w - m - 1 - cc])
+    inside = depth >= 0
+    outside = blur_fft((~inside).astype(np.float64), psf) * MARGIN_LEVEL
+    edges = [d // factor for d in RING_DEPTHS] + [10 ** 6]
+    rings = [blur_fft(((depth >= lo) & (depth < hi)).astype(np.float64), psf)
+             for lo, hi in zip(edges[:-1], edges[1:])]
     sl = [(slice(0, size), slice(0, size)), (slice(0, size), slice(w - size, w)),
           (slice(h - size, h), slice(0, size)), (slice(h - size, h), slice(w - size, w))]
-    in_margin = inside < 0.5                  # only margin pixels: plate texture stays out
     total = 0.0
     for rs, cs in sl:
-        keep = in_margin[rs, cs].ravel()
-        a = inner[rs, cs].ravel()[keep]
+        keep = (~inside[rs, cs]).ravel()
+        basis = np.stack([r[rs, cs].ravel()[keep] for r in rings], axis=1)
         t = (img[rs, cs] - outside[rs, cs]).ravel()[keep]
-        b = float(a @ t / max(a @ a, 1e-12))
-        r = t - b * a
+        coef, *_ = np.linalg.lstsq(basis, t, rcond=None)
+        r = t - basis @ coef
         total += float(r @ r)
     return total
 
@@ -242,7 +251,7 @@ def estimate_border_psf(image, factor: int = 1, max_half_length: int | None = No
         if 0 < angle < 90:                      # theta vs 180 - theta: corners decide
             size = m + 12 // factor
             cands = {a: make_motion_psf(length, a) for a in (angle, 180.0 - angle)}
-            res = {a: _corner_residual(image, k, m, size) for a, k in cands.items()}
+            res = {a: _corner_residual(image, k, m, size, factor) for a, k in cands.items()}
             angle = min(res, key=res.get)
             out.info["corner_rss"] = res
         out.kind, out.half_length, out.angle = "motion", length, angle
