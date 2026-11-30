@@ -321,3 +321,74 @@ superseded runs.
      captured plates.
    - Absolute runtime figures as single-process speeds: they were measured with 20 parallel workers.
    - ×2 true-kernel results as an exact oracle: they are approximate.
+6. **Any statement about human legibility.** The human study (Item 4) is prepared but has not been
+   run. There are no human numbers. The OCR accuracies of the 90 study images describe only those
+   images; they are not a new benchmark result.
+
+---
+
+# Final-phase additions (Items 1–5, 2026-12-01)
+
+These sections were added after the freeze. The sections above are unchanged. New methods are new
+rows; no frozen record was rerun or changed.
+
+## Item 4: human legibility study (materials only; not run)
+
+**Material.**
+- 30 test plates, chosen by a fixed rule:
+  - grid: ×1, motion groups, 30 dB. For each smear band × source, the 2 plates with the smallest
+    SHA-256 of their id, giving 5 × 2 × 2 = 20 plates;
+  - captured: the 10 test plates with the smallest hash.
+- Three versions of each plate, restored exactly as in the frozen benchmark at that image's
+  frozen accuracy-best parameter:
+
+| Group | Unrestored | Second version | Third version |
+|---|---|---|---|
+| synthetic | as degraded | true kernel, CLS (best true-kernel method) | estimated kernel, Wiener (best estimated-kernel method) |
+| ccpd_base | as degraded | true kernel, RL | estimated kernel, RL |
+| captured | as captured | disc kernel R = 4, CLS λ = 1 (best real-plate restoration) | motion estimate, RL k = 1 (best in-domain motion method) |
+
+- Frozen OCR accuracy on these 90 images (10 per cell):
+
+| Group | Unrestored | Second version | Third version |
+|---|---|---|---|
+| synthetic | 37.0% | 90.0% | 78.0% |
+| ccpd_base | 41.7% | 73.3% | 61.7% |
+| captured | 15.0% | 16.7% | 16.7% |
+
+  - Re-reading 12 of the restored images with the frozen OCR reproduced the stored reads exactly.
+  - The captured cells read lower than the 210-plate test set; they are a 10-plate sample.
+
+**Design.**
+- Three forms, A / B / C, arranged as a Latin square over the plates. Each participant sees each
+  plate once, in one version, so no plate is read twice.
+- Each form has 30 images: 10 unrestored, 10 of the third version, and 10 of the second (true kernel
+  or real-plate).
+- Order is random with a fixed seed, and file names are anonymised.
+- The key is kept apart from the participant material.
+
+**Scoring.** `experiments/score_human_study.py` scores the returned sheets exactly like the OCR:
+- character accuracy, and exact match;
+- CCPD plates on the last 6 characters, with the O→0 / I→1 rule;
+- an unreadable `?` counts as wrong.
+
+It reports human accuracy with bootstrap CIs over plates, the OCR on the same images, human minus
+OCR (paired), and agreement: both right or both wrong, Cohen's κ on exact match, the per-image
+accuracy correlation, and human confidence on right and on wrong readings. It is tested on fake
+sheets only.
+
+**Takeaway.** The material is ready to hand out. Example: on `img_001.png` (true-kernel CLS, a
+33–43 px smear) the frozen OCR read nothing, while the plate is clearly legible to the eye.
+Whether that gap is general is exactly what the study would measure. **No human result exists
+yet.**
+
+**Paths.**
+
+| Path | Content |
+|---|---|
+| `human_study/INSTRUCTIONS.md` | Instructions for participants and the coordinator. |
+| `human_study/answer_sheet.csv` | The answer sheet: form, order, image, and blank answer columns. |
+| `human_study/images/` | The 90 images. |
+| `human_study_key/answer_key.csv` | The key: truth, version, method, parameter, frozen OCR read. |
+| `experiments/make_human_study.py` | Regenerates the material. |
+| `experiments/score_human_study.py` | Scores the returned sheets. |
