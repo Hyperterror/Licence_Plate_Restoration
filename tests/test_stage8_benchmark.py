@@ -339,3 +339,12 @@ def test_summary_json_contains_both_paired_tests() -> None:
         assert "paired_tests_vs_degraded" in cell_data, f"{cell_key} missing paired_tests_vs_degraded"
         assert "paired_tests_algorithm_comparisons" in cell_data, f"{cell_key} missing paired_tests_algorithm_comparisons"
 
+
+
+def test_paired_ttest_raises_without_scipy(monkeypatch) -> None:
+    """Without SciPy the helper must fail, not return p_val=None silently."""
+    import sys
+    monkeypatch.setitem(sys.modules, "scipy", None)
+    monkeypatch.setitem(sys.modules, "scipy.stats", None)
+    with pytest.raises(ImportError, match="requirements-dev.txt"):
+        compute_paired_ttest_detailed([1.0, 2.0, 3.5, 4.0], [0.5, 1.0, 2.0, 2.5], "a", "b")
