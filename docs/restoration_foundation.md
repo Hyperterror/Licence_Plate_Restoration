@@ -627,6 +627,8 @@ it would invalidate `degraded.npz` and every number in
 
 ### 8.2 Factor-2 stored kernels are sometimes **even**-sized (verified)
 
+> **Superseded (PR #2).** `effective_psf` now returns an odd, centred, non-negative factor-2 kernel (`2*ceil(r/2)+1` per side), and `degraded.npz` was regenerated with it (images byte-identical, all 4200 factor-2 kernels odd). This section describes the earlier kernels; `centre="auto"` is kept for even kernels from older archives.
+
 `run_degradation_grid` stores `effective_psf(combined, factor)`. For the grid's
 own ranges, `combine_psfs` gives an odd $(2(L+r)+1)\times(2(L+r)+1)$ kernel, and
 `effective_psf` then decimates it by 2, giving a side of $L+r$ — **even
@@ -1065,6 +1067,7 @@ it. Each is answered above; this table is the index, and it records what was
 
 **Unresolved, and deliberately so.**
 
+* *(Resolved later by PR #2: `effective_psf` now emits odd kernels and the grid was regenerated.)*
 * `effective_psf` still emits even-sided kernels; changing it would invalidate
   `degraded.npz` and every number in `report_ishit.md` §7.4, so the alignment is
   corrected on the *consumer* side instead. That is a team decision, not an
@@ -2392,7 +2395,7 @@ We investigated two engineering remedies:
   If $g_w = W g$ where $W = \operatorname{diag}(w)$, the forward operator is $A = WH$, the adjoint is $A^T = H^T W$, and the sensitivity map is $s = A^T \mathbf{1} = H^T w$.
   *Defect:* Near image borders, $w(x, y) \to 0$, causing $s(x, y) = (H^T w)(x, y)$ to fall towards zero ($s_{\min} \sim 1.6 \times 10^{-4}$ for Tukey, $2.7 \times 10^{-8}$ for Hann). Dividing by near-zero sensitivity in the update $f \leftarrow f \odot (A^T r / s)$ produces explosive boundary division instability, blowing reconstructed pixel values up to $15.5$ and propagating ringing into the interior (measured interior RMSE: $0.4916$).
 * **Option B (Explicit Restriction to `profile="none"`):**
-  Synthetic license plates in `plates.npz` already possess an 8 px uniform grey margin (`RGB = 0.50196`). Measured across the entire dataset, opposite edges match with a wrap step of $0.0000$, making circular boundary convolution exact. Spatial tapering is physically unnecessary and fundamentally incompatible with stationary Poisson likelihood modeling.
+  Synthetic license plates in `plates.npz` already possess an 8 px uniform grey margin (`RGB = 0.50196`). Measured across the entire dataset, opposite edges match with a wrap step of $0.0000$, making circular boundary convolution exact for kernels up to 17 px (radius within the margin); 73 % of the factor-1 grid rows have wider kernels, for which the reflect-padded degradation and the circular model differ near the frame (`docs/code_review_team.md`, M1). Spatial tapering is physically unnecessary and fundamentally incompatible with stationary Poisson likelihood modeling.
   *Decision:* `richardson_lucy_filter` explicitly restricts `profile="none"`. Any non-none profile (`"tukey"`, `"linear"`, `"hann"`) raises a descriptive `ValueError`.
    Numerical tests confirm this holds to float32 precision ($7.52 \times 10^{-9}$ relative error).
 5. **Physical Range Clipping**:
@@ -2560,7 +2563,7 @@ Under circular convolution without spatial windowing, $s(x, y) \equiv \sum h$. I
 **Q: Why is spatial edge tapering (Tukey/Hann) prohibited in our Richardson–Lucy implementation?**
 *Answer:* For two fundamental reasons:
 1. *Mathematical inconsistency & boundary explosion:* If an observation is windowed by $W$, the consistent sensitivity map is $s = H^T w$. As $w \to 0$ near image borders, $s \to 0$. Dividing by near-zero sensitivity causes severe boundary division instability (reconstructed pixels spike to 15.5+ and noise explodes inwards).
-2. *Dataset physics:* Synthetic license plates feature an 8 px grey margin where opposite borders match with zero jump (measured wrap step 0.0000), making circular convolution exact. Applying a taper attenuates character strokes near borders while offering zero spectral leakage benefit.
+2. *Dataset physics:* Synthetic license plates feature an 8 px grey margin where opposite borders match with zero jump (measured wrap step 0.0000), making circular convolution exact for kernels up to 17 px. Applying a taper attenuates character strokes near borders while offering zero spectral leakage benefit.
 
 **Q: What is the difference between oracle parameter selection and a deployable heuristic?**
 *Answer:* An **oracle** benchmark sweeps hyper-parameters (e.g. iteration count $k$, Wiener $K$, CLS $\lambda$) against the uncorrupted ground-truth clean image $f_{\text{true}}$, choosing the parameter that minimizes RMSE. In real deployment, the clean image is unknown, so a **deployable** heuristic selects parameters based solely on observable quantities (such as estimated BSNR or fixed noise-scaled iteration stops). Oracle reporting is useful to measure theoretical ceiling capacity, but deployable benchmarks must always be reported to reflect practical performance.
