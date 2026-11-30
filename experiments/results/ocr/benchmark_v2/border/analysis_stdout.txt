@@ -1,0 +1,98 @@
+632224 records, 0 border errors, 8400 images
+figures: border_kernel_similarity.png
+       source         group  downsample_factor  images  sim_border  sim_border_lo  sim_border_hi  sim_cepstrum  sim_cepstrum_lo  sim_cepstrum_hi  sim_l0  sim_l0_lo  sim_l0_hi  border_minus_cepstrum  border_minus_cepstrum_lo  border_minus_cepstrum_hi  median_border_ms
+0   ccpd_base         mixed                  1    1276       0.643          0.625          0.664         0.599            0.581            0.620   0.862      0.852      0.872                  0.044                     0.022                     0.067           851.087
+1   ccpd_base         mixed                  2    1276       0.787          0.772          0.804         0.751            0.731            0.770   0.917      0.909      0.924                  0.036                     0.017                     0.059           249.799
+2   ccpd_base          none                  1      16       1.000          1.000          1.000         0.335            0.246            0.425   0.484      0.432      0.537                  0.665                     0.575                     0.754           783.831
+3   ccpd_base          none                  2      16       1.000          1.000          1.000         0.398            0.243            0.554   0.705      0.644      0.765                  0.602                     0.446                     0.757           226.366
+4   ccpd_base  pure_defocus                  1      44       0.901          0.766          1.000         0.335            0.295            0.377   0.922      0.887      0.952                  0.567                     0.434                     0.680           809.715
+5   ccpd_base  pure_defocus                  2      44       0.899          0.818          0.970         0.386            0.347            0.437   0.943      0.906      0.971                  0.513                     0.411                     0.605           238.523
+6   ccpd_base   pure_motion                  1     264       0.935          0.896          0.967         0.934            0.896            0.964   0.702      0.675      0.727                  0.001                    -0.054                     0.057           849.656
+7   ccpd_base   pure_motion                  2     264       0.947          0.920          0.967         0.907            0.860            0.943   0.842      0.820      0.862                  0.040                    -0.005                     0.089           248.681
+8   synthetic         mixed                  1    1848       0.661          0.643          0.680         0.605            0.587            0.620   0.929      0.925      0.933                  0.056                     0.035                     0.080           898.472
+9   synthetic         mixed                  2    1848       0.776          0.762          0.790         0.766            0.750            0.781   0.970      0.968      0.972                  0.009                    -0.008                     0.027           262.091
+10  synthetic          none                  1      20       1.000          1.000          1.000         0.284            0.222            0.347   0.516      0.499      0.533                  0.716                     0.653                     0.778           820.593
+11  synthetic          none                  2      20       1.000          1.000          1.000         0.377            0.312            0.443   0.739      0.719      0.759                  0.623                     0.557                     0.688           237.505
+12  synthetic  pure_defocus                  1      88       0.927          0.849          0.987         0.375            0.337            0.413   0.929      0.897      0.958                  0.552                     0.475                     0.620           846.979
+13  synthetic  pure_defocus                  2      88       0.936          0.884          0.985         0.470            0.424            0.521   0.947      0.924      0.968                  0.466                     0.406                     0.524           246.013
+14  synthetic   pure_motion                  1     444       0.867          0.822          0.908         0.953            0.923            0.979   0.810      0.798      0.820                 -0.086                    -0.140                    -0.032           905.018
+15  synthetic   pure_motion                  2     444       0.893          0.862          0.923         0.938            0.907            0.963   0.891      0.882      0.898                 -0.045                    -0.089                    -0.001           264.581
+           group  bsnr_db  images  sim_border  sim_border_lo  sim_border_hi  sim_cepstrum  sim_cepstrum_lo  sim_cepstrum_hi  sim_l0  sim_l0_lo  sim_l0_hi  border_minus_cepstrum  border_minus_cepstrum_lo  border_minus_cepstrum_hi  median_border_ms
+0          mixed   20.000    1562       0.715          0.704          0.726         0.675            0.664            0.688   0.859      0.853      0.865                  0.040                     0.025                     0.053           366.674
+1          mixed   25.000    1562       0.717          0.706          0.729         0.681            0.670            0.693   0.931      0.926      0.935                  0.036                     0.021                     0.050           424.890
+2          mixed   30.000    1562       0.718          0.707          0.730         0.683            0.672            0.695   0.953      0.948      0.957                  0.036                     0.021                     0.049           462.087
+3          mixed   40.000    1562       0.718          0.706          0.729         0.686            0.674            0.698   0.957      0.952      0.961                  0.032                     0.017                     0.046           433.291
+4           none   20.000      18       1.000          1.000          1.000         0.311            0.255            0.384   0.613      0.580      0.641                  0.689                     0.616                     0.745           451.186
+5           none   25.000      18       1.000          1.000          1.000         0.356            0.302            0.419   0.612      0.578      0.643                  0.644                     0.581                     0.698           471.822
+6           none   30.000      18       1.000          1.000          1.000         0.359            0.310            0.418   0.612      0.580      0.638                  0.641                     0.582                     0.690           512.957
+7           none   40.000      18       1.000          1.000          1.000         0.362            0.311            0.421   0.614      0.580      0.642                  0.638                     0.579                     0.689           489.858
+8   pure_defocus   20.000      66       0.910          0.850          0.964         0.385            0.353            0.420   0.911      0.891      0.929                  0.525                     0.464                     0.585           506.241
+9   pure_defocus   25.000      66       0.921          0.868          0.966         0.409            0.377            0.443   0.937      0.912      0.957                  0.512                     0.456                     0.563           508.149
+10  pure_defocus   30.000      66       0.927          0.871          0.975         0.413            0.383            0.445   0.947      0.924      0.967                  0.514                     0.454                     0.568           381.490
+11  pure_defocus   40.000      66       0.927          0.871          0.975         0.400            0.367            0.434   0.948      0.926      0.968                  0.528                     0.465                     0.582           452.800
+12   pure_motion   20.000     354       0.899          0.873          0.924         0.923            0.899            0.945   0.790      0.778      0.802                 -0.024                    -0.060                     0.015           494.720
+13   pure_motion   25.000     354       0.903          0.879          0.930         0.938            0.915            0.958   0.825      0.813      0.835                 -0.034                    -0.070                     0.001           484.837
+14   pure_motion   30.000     354       0.905          0.880          0.930         0.939            0.917            0.959   0.830      0.818      0.840                 -0.035                    -0.069                     0.001           492.073
+15   pure_motion   40.000     354       0.904          0.880          0.929         0.945            0.924            0.964   0.838      0.827      0.850                 -0.041                    -0.075                    -0.005           492.661
+kind          source  downsample_factor         group  disk  motion  none  images
+0          ccpd_base                  1         mixed 0.124   0.876 0.000    1276
+1          ccpd_base                  1          none 0.000   0.000 1.000      16
+2          ccpd_base                  1  pure_defocus 0.818   0.182 0.000      44
+3          ccpd_base                  1   pure_motion 0.000   1.000 0.000     264
+4          ccpd_base                  2         mixed 0.096   0.904 0.000    1276
+5          ccpd_base                  2          none 0.000   0.000 1.000      16
+6          ccpd_base                  2  pure_defocus 0.523   0.364 0.114      44
+7          ccpd_base                  2   pure_motion 0.061   0.924 0.015     264
+8          ccpd_blur                  1         mixed 0.085   0.915 0.000     164
+9          ccpd_blur                  1  pure_defocus 1.000   0.000 0.000       4
+10         ccpd_blur                  1   pure_motion 0.000   1.000 0.000      32
+11         ccpd_blur                  2         mixed 0.049   0.951 0.000     164
+12         ccpd_blur                  2  pure_defocus 0.000   1.000 0.000       4
+13         ccpd_blur                  2   pure_motion 0.000   1.000 0.000      32
+14    ccpd_blur_real                  1      captured 0.000   0.003 0.997     300
+15         synthetic                  1         mixed 0.196   0.804 0.000    1848
+16         synthetic                  1          none 0.000   0.000 1.000      20
+17         synthetic                  1  pure_defocus 0.875   0.125 0.000      88
+18         synthetic                  1   pure_motion 0.000   1.000 0.000     444
+19         synthetic                  2         mixed 0.146   0.854 0.000    1848
+20         synthetic                  2          none 0.000   0.000 1.000      20
+21         synthetic                  2  pure_defocus 0.602   0.125 0.273      88
+22         synthetic                  2   pure_motion 0.054   0.892 0.054     444
+       source        groups  method  plates  unrestored  oracle_acc  blind_acc  border_acc  border_minus_cepstrum  border_minus_cepstrum_lo  border_minus_cepstrum_hi  border_silent_change  cepstrum_silent_change
+0   synthetic        motion  wiener     397       0.277       0.893      0.632       0.501                 -0.131                    -0.171                    -0.092                 0.031                   0.047
+1   synthetic        motion     cls     397       0.277       0.899      0.613       0.482                 -0.131                    -0.169                    -0.092                 0.046                   0.058
+2   synthetic        motion      rl     397       0.277       0.625      0.553       0.440                 -0.112                    -0.142                    -0.081                 0.027                   0.036
+3   synthetic   pure_motion  wiener      83       0.264       0.959      0.911       0.628                 -0.282                    -0.368                    -0.191                 0.024                   0.005
+4   synthetic   pure_motion     cls      83       0.264       0.995      0.830       0.556                 -0.274                    -0.357                    -0.181                -0.003                   0.026
+5   synthetic   pure_motion      rl      83       0.264       0.901      0.788       0.571                 -0.217                    -0.299                    -0.129                 0.020                   0.006
+6   synthetic         mixed  wiener     314       0.280       0.875      0.558       0.467                 -0.091                    -0.131                    -0.046                 0.033                   0.058
+7   synthetic         mixed     cls     314       0.280       0.874      0.556       0.462                 -0.094                    -0.136                    -0.050                 0.059                   0.067
+8   synthetic         mixed      rl     314       0.280       0.552      0.490       0.406                 -0.085                    -0.114                    -0.051                 0.029                   0.044
+9   synthetic          none  wiener       4       1.000       1.000      0.525       1.000                  0.475                     0.275                     0.669                 0.000                   0.250
+10  synthetic          none     cls       4       1.000       1.000      0.347       1.000                  0.653                     0.525                     0.803                 0.000                   0.062
+11  synthetic          none      rl       4       1.000       1.000      0.962       1.000                  0.038                     0.006                     0.069                 0.000                   0.031
+12  synthetic  pure_defocus  wiener      19       0.862       1.000      0.541       0.946                  0.405                     0.263                     0.560                 0.000                   0.105
+13  synthetic  pure_defocus     cls      19       0.862       1.000      0.442       0.901                  0.459                     0.295                     0.608                -0.007                   0.013
+14  synthetic  pure_defocus      rl      19       0.862       0.981      0.865       0.957                  0.091                     0.002                     0.180                 0.013                   0.033
+15  ccpd_base        motion  wiener     267       0.324       0.740      0.607       0.570                 -0.037                    -0.071                    -0.004                 0.080                   0.118
+16  ccpd_base        motion     cls     267       0.324       0.723      0.554       0.537                 -0.017                    -0.057                     0.021                 0.062                   0.094
+17  ccpd_base        motion      rl     267       0.324       0.772      0.675       0.584                 -0.091                    -0.119                    -0.064                 0.077                   0.103
+18  ccpd_base   pure_motion  wiener      39       0.415       0.804      0.669       0.721                  0.051                    -0.038                     0.138                 0.042                   0.087
+19  ccpd_base   pure_motion     cls      39       0.415       0.804      0.634       0.692                  0.058                    -0.046                     0.159                 0.071                   0.080
+20  ccpd_base   pure_motion      rl      39       0.415       0.803      0.746       0.713                 -0.034                    -0.096                     0.017                 0.010                   0.067
+21  ccpd_base         mixed  wiener     228       0.308       0.729      0.596       0.545                 -0.052                    -0.088                    -0.014                 0.086                   0.123
+22  ccpd_base         mixed     cls     228       0.308       0.709      0.541       0.511                 -0.030                    -0.070                     0.014                 0.060                   0.096
+23  ccpd_base         mixed      rl     228       0.308       0.766      0.663       0.562                 -0.101                    -0.130                    -0.070                 0.088                   0.109
+24  ccpd_base          none  wiener       3       0.799       0.799      0.590       0.799                  0.208                     0.000                     0.333                 0.000                   0.083
+25  ccpd_base          none     cls       3       0.799       0.799      0.389       0.806                  0.417                     0.000                     0.729                 0.000                   0.167
+26  ccpd_base          none      rl       3       0.799       0.799      0.792       0.799                  0.007                     0.000                     0.021                 0.000                   0.000
+27  ccpd_base  pure_defocus  wiener      10       0.887       0.863      0.377       0.773                  0.396                     0.206                     0.565                 0.050                   0.150
+28  ccpd_base  pure_defocus     cls      10       0.887       0.892      0.325       0.796                  0.471                     0.252                     0.673                 0.013                   0.037
+29  ccpd_base  pure_defocus      rl      10       0.887       0.881      0.854       0.827                 -0.027                    -0.148                     0.052                 0.000                   0.025
+   method                     choice   param  plates   acc    lo    hi  unrestored  vs_unrestored  vs_lo  vs_hi  cepstrum_indomain_param  vs_cepstrum_indomain  vs_cep_lo  vs_cep_hi  silent  silent_change  silent_lo  silent_hi
+0  wiener       transfer (ccpd_base)   0.010     210 0.358 0.316 0.398       0.348          0.010 -0.001  0.021                    0.300                 0.107      0.070      0.143   0.129          0.005      0.000      0.014
+1  wiener  in-domain (captured tune)   0.100     210 0.354 0.314 0.393       0.348          0.006 -0.000  0.012                    0.300                 0.103      0.068      0.139   0.114         -0.010     -0.024      0.000
+2     cls       transfer (ccpd_base)   0.300     210 0.386 0.340 0.425       0.348          0.037  0.017  0.056                    1.000                 0.160      0.121      0.198   0.138          0.014     -0.029      0.052
+3     cls  in-domain (captured tune)   0.300     210 0.386 0.340 0.425       0.348          0.037  0.017  0.056                    1.000                 0.160      0.121      0.198   0.138          0.014     -0.029      0.052
+4      rl       transfer (ccpd_base) 100.000     210 0.348 0.305 0.387       0.348         -0.001 -0.002  0.000                    1.000                -0.019     -0.041      0.003   0.124          0.000      0.000      0.000
+5      rl  in-domain (captured tune)   1.000     210 0.348 0.306 0.388       0.348          0.000  0.000  0.000                    1.000                -0.018     -0.041      0.004   0.124          0.000      0.000      0.000
