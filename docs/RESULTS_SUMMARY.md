@@ -327,6 +327,17 @@ superseded runs.
 7. **"TV identifies the defocus of the captured plates."** TV with a disc kernel improves captured
    plates by +8.5 pts, but tuning accuracy is again flat across R (40.6–43.7%), and it is not
    significantly better than the frozen disc-kernel CLS (+2.4 [−0.1, 5.2]).
+8. **"The L0 text prior (Pan et al.) handles the captured, non-straight blur."** No L0 choice
+   significantly beats doing nothing on the 210 captured test plates. The best is RL k = 1, at
+   +0.3 [−2.5, 3.1].
+9. **"A more accurate kernel gives better OCR."** On ccpd_base mixed blur, L0 kernels are much
+   closer to the true kernel than the cepstrum's (0.86 against 0.60), yet OCR is 10–21 pts worse.
+   The kernel-similarity score does not see the stray kernel mass (about 20%) that hurts the
+   deconvolution.
+10. **"Our L0 implementation reproduces Pan et al."** It follows the paper's equations, but the
+    parameters, the polarity normalisation, the kernel pruning and the final non-blind step are
+    ours. It was not compared with the authors' code (not used, by rule) or with their reported
+    numbers.
 
 ---
 
@@ -455,3 +466,108 @@ Here the motion estimate misses the defocus, and TV tolerates the kernel error.
 
 **Tables:** `tv/analysis/` (`headlines_tv.csv`, `head_to_head.csv`, `ringing.csv`,
 `captured_tv.csv`, `selected_parameters_tv.csv`, `frozen_check.csv`).
+
+## Item 2: L0 text deblurring as a third PSF source (Pan, Hu, Su & Yang, CVPR 2014)
+
+**Method** (`license_plate_restoration/l0_text_deblur.py`; plan and parameter choice in
+`docs/plan_l0_text_deblur.md`):
+- Written from the paper's equations, with no published code.
+- Coarse-to-fine pyramid, with ratio 1/√2.
+- Alternating latent and kernel steps:
+  - **Latent:** half-quadratic L0 on intensity and gradient, solved by FFT.
+  - **Kernel:** gradient-domain Tikhonov, then non-negative, pruned below 0.15·max, normalised and
+    exactly centred.
+- The kernel is 47 px at ×1 and 25 px at ×2.
+- The kernel is then used, like the cepstrum estimate, with the frozen Wiener / CLS / RL grids and
+  the frozen per-group selection.
+- **Runs:** all 8,400 grid images and the 300 captured plates; 213,260 records, 0 errors.
+- **Pilots.** Two grid pilots failed and were archived. In both, RL refused kernels whose centre
+  of mass was off the middle pixel: the first time by up to 0.5 px, the second time in 11 kernels
+  whose mass reached the border. Both were fixed by exact sub-pixel centring with padding, before
+  the full run.
+- **Runtime:** median 6.7 s per ×1 image and 2.0 s per ×2 image, with 17 parallel workers.
+
+**Kernel error.** Similarity to the true kernel, as the maximum normalised cross-correlation over
+shifts (1 = identical up to a shift), ×1, mean [CI]:
+
+| Source | Group | Images | L0 | Cepstrum | Disc R = 2 (trivial baseline) | L0 − cepstrum |
+|---|---|---|---|---|---|---|
+| synthetic | pure motion | 444 | 0.81 [0.80, 0.82] | 0.95 [0.92, 0.98] | 0.37 | −0.14 [−0.17, −0.12] |
+| synthetic | mixed | 1848 | 0.93 [0.92, 0.93] | 0.60 [0.59, 0.62] | 0.47 | +0.32 [0.31, 0.34] |
+| synthetic | pure defocus | 88 | 0.93 [0.90, 0.96] | 0.37 [0.34, 0.41] | 0.72 | +0.55 [0.51, 0.60] |
+| synthetic | none | 20 | 0.52 [0.50, 0.53] | 0.28 [0.22, 0.35] | 0.31 | +0.23 [0.17, 0.31] |
+| ccpd_base | pure motion | 264 | 0.70 [0.68, 0.73] | 0.93 [0.90, 0.96] | 0.38 | −0.23 [−0.27, −0.19] |
+| ccpd_base | mixed | 1276 | 0.86 [0.85, 0.87] | 0.60 [0.58, 0.62] | 0.43 | +0.26 [0.24, 0.29] |
+| ccpd_base | pure defocus | 44 | 0.92 [0.89, 0.95] | 0.33 [0.30, 0.38] | 0.72 | +0.59 [0.52, 0.64] |
+| ccpd_base | none | 16 | 0.48 [0.43, 0.54] | 0.34 [0.25, 0.42] | 0.31 | +0.15 [0.06, 0.27] |
+
+- **×2:** the same ordering. For example, mixed blur scores 0.97 / 0.92 (L0, synthetic / ccpd)
+  against 0.77 / 0.75 (cepstrum).
+- **Noise:** L0 on mixed blur degrades from 0.96 at 40 dB to 0.86 at 20 dB. The cepstrum is flat,
+  at 0.67–0.69 (`kernel_error_by_bsnr.csv`).
+- **Stray mass** (`kernel_stray_mass.csv`): the share of L0 kernel mass outside the true kernel's
+  support, ×1:
+
+| Group | ccpd_base | synthetic |
+|---|---|---|
+| mixed | 18.9% | 10.9% |
+| pure motion | 20.5% | 6.4% |
+
+**OCR accuracy** (accuracy-best, test plates, both factors; true / cepstrum / L0, and L0 −
+cepstrum, paired):
+
+| Source, groups | Method | True | Cepstrum | L0 [CI] | L0 − cepstrum | Silent change vs unrestored: L0 / cepstrum |
+|---|---|---|---|---|---|---|
+| synthetic, motion (397) | Wiener | 89.3 | 63.2 | 63.9 [60.8, 66.9] | +0.7 [−2.5, 4.2] | +3.0 [1.3, 4.8] / +4.7 [2.6, 6.8] |
+| synthetic, motion | CLS | 89.9 | 61.3 | 62.6 [59.2, 65.7] | +1.3 [−2.0, 4.6] | +1.1 [−0.6, 2.7] / +5.8 [3.9, 7.8] |
+| synthetic, motion | RL | 62.5 | 55.3 | 49.3 [46.0, 52.6] | −6.0 [−8.6, −3.4] | +3.3 [1.6, 5.0] / +3.6 [1.8, 5.4] |
+| synthetic, mixed (314) | Wiener | 87.5 | 55.8 | 62.8 [59.5, 66.5] | +7.0 [3.4, 10.5] | +2.9 / +5.8 |
+| synthetic, pure motion (83) | Wiener | 95.9 | 91.1 | 68.0 [62.1, 73.4] | −23.1 [−29.4, −16.8] | +3.5 / +0.5 |
+| synthetic, pure defocus (19) | CLS | 100 | 44.2 | 100.0 | +55.8 [41.1, 69.6] | −2.0 / +1.3 |
+| ccpd_base, motion (267) | Wiener | 74.0 | 60.7 | 45.1 [41.5, 49.0] | −15.6 [−19.4, −11.6] | +3.5 [0.3, 6.3] / +11.8 [7.6, 15.9] |
+| ccpd_base, motion | CLS | 72.3 | 55.4 | 45.5 [42.0, 49.3] | −10.0 [−13.8, −5.6] | +4.7 [1.2, 7.8] / +9.4 [5.3, 13.2] |
+| ccpd_base, motion | RL | 77.2 | 67.5 | 46.7 [43.2, 50.5] | −20.8 [−23.9, −17.3] | +3.7 [0.2, 6.9] / +10.3 [6.3, 14.3] |
+| ccpd_base, pure defocus (10) | CLS | 89.2 | 32.5 | 87.5 | +55.0 [39.2, 71.9] | +3.8 / +3.8 |
+
+Unrestored accuracy: synthetic motion 27.7%, ccpd_base motion 32.4%, pure defocus 86–89%. All
+cells are in `psf_sources.csv`.
+
+**Captured plates** (210 test plates; unrestored 34.8%):
+
+| Method | Parameter chosen on | Parameter | Accuracy [CI] | vs unrestored | vs cepstrum kernel, in-domain |
+|---|---|---|---|---|---|
+| Wiener | ccpd_base | K = 0.01 | 18.8 [15.6, 21.8] | −16.0 [−19.3, −12.3] | −6.3 [−9.9, −2.2] |
+| Wiener | captured tuning | K = 1 | 30.4 [26.2, 34.6] | −4.4 [−7.9, −0.6] | +5.3 [1.4, 9.5] |
+| CLS | ccpd_base | λ = 0.1 | 23.0 [19.2, 26.4] | −11.8 [−15.6, −7.9] | +0.4 [−3.6, 4.6] |
+| CLS | captured tuning | λ = 1 | 30.6 [26.9, 34.5] | −4.3 [−7.9, −0.4] | +7.9 [4.0, 12.3] |
+| RL | ccpd_base | k = 200 | 15.6 [12.6, 18.6] | −19.3 [−22.8, −15.7] | −21.1 [−25.0, −17.6] |
+| RL | captured tuning | k = 1 | 35.2 [30.9, 39.0] | +0.3 [−2.5, 3.1] | −1.5 [−4.3, 1.0] |
+
+The L0 kernels of the captured plates are irregular, neither lines nor discs:
+- median spread 6.1 px;
+- median second-moment eigenvalue ratio 7.3, against 5.1 for the grid's L0 kernels
+  (`kernel_shapes.csv`).
+
+**Takeaways.**
+- **Kernel accuracy.** L0 estimates the kernel far better than the cepstrum whenever the blur is
+  not a pure straight line: mixed blur +0.26 to +0.32, defocus +0.55 to +0.59, no blur +0.15 to
+  +0.23. It is worse on pure motion (−0.14 to −0.23): it under-estimates long smears.
+- **OCR on synthetic plates.** It helps where the kernel gain is large (mixed, defocus, none) and
+  hurts on pure motion. Overall it is even with the cepstrum for the linear filters, and it adds
+  fewer silent failures.
+- **OCR on ccpd_base.** It is 10–21 pts worse despite better kernels: about 20% of the L0 kernel
+  mass is stray, and deconvolution amplifies it on textured real plates.
+- **The main test, captured blur that is not a straight line.** L0 does produce non-line kernels,
+  and it beats the cepstrum kernel with in-domain Wiener / CLS (+5.3 / +7.9). But **nothing beats
+  the unrestored plate**: the best is +0.3 [−2.5, 3.1]. The disc-kernel CLS / TV results remain the
+  only captured-plate gains.
+
+**Figures** (`experiments/results/ocr/benchmark_v2/l0/analysis/figures/`):
+
+| Path | Content |
+|---|---|
+| `l0_kernel_similarity.png` | Kernel similarity per group, ×1: L0 vs cepstrum vs the disc baseline. |
+| `l0_kernels_examples.png` | True / cepstrum / L0 kernels for one synthetic test image per group, and L0 kernels of six captured plates. |
+
+**Tables:** `l0/analysis/` (`kernel_error.csv`, `kernel_error_by_bsnr.csv`,
+`kernel_stray_mass.csv`, `psf_sources.csv`, `captured_l0.csv`, `kernel_shapes.csv`).
