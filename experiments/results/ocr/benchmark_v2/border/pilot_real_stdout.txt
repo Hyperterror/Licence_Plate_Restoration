@@ -1,0 +1,4 @@
+50 plates, 50 rows; 1250 records to run in 50 rows
+  25/50 rows, 90 s
+  50/50 rows, 163 s
+done: 50 rows in 163 s

@@ -1,0 +1,14 @@
+source,downsample_factor,group,disk,motion,none,images
+ccpd_base,1,mixed,0.15384615384615385,0.8461538461538461,0.0,104
+ccpd_base,1,pure_motion,0.0,1.0,0.0,4
+ccpd_base,2,mixed,0.07692307692307693,0.9230769230769231,0.0,104
+ccpd_base,2,pure_motion,0.0,1.0,0.0,4
+ccpd_blur,1,mixed,0.0,1.0,0.0,12
+ccpd_blur,2,mixed,0.0,1.0,0.0,12
+ccpd_blur_real,1,captured,0.0,0.0,1.0,8
+synthetic,1,mixed,0.125,0.875,0.0,128
+synthetic,1,none,0.0,0.0,1.0,4
+synthetic,1,pure_motion,0.0,1.0,0.0,32
+synthetic,2,mixed,0.0625,0.9375,0.0,128
+synthetic,2,none,0.0,0.0,1.0,4
+synthetic,2,pure_motion,0.0,0.875,0.125,32

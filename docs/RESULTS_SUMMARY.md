@@ -338,6 +338,13 @@ superseded runs.
     parameters, the polarity normalisation, the kernel pruning and the final non-blind step are
     ours. It was not compared with the authors' code (not used, by rule) or with their reported
     numbers.
+11. **"The disc-kernel gain on captured plates is deblurring."** A CLS with a 1 × 1 delta kernel,
+    which is plain Laplacian smoothing with no deblurring at all, already gains +3.7 [1.7, 5.6] pts
+    on the captured test plates (Item 3). Part of the frozen disc-kernel gain (CLS +6.1, Wiener
+    +3.7) and of the TV disc gain may be regularisation or smoothing rather than deblurring.
+12. **"Blur can be measured from the plate border on real plates."** On our captured crops the
+    grey margin was added after capture, so the border is sharp. The estimator finds no blur on
+    299 of 300 plates. That says nothing about the real blur.
 
 ---
 
@@ -571,3 +578,102 @@ The L0 kernels of the captured plates are irregular, neither lines nor discs:
 
 **Tables:** `l0/analysis/` (`kernel_error.csv`, `kernel_error_by_bsnr.csv`,
 `kernel_stray_mass.csv`, `psf_sources.csv`, `captured_l0.csv`, `kernel_shapes.csv`).
+
+## Item 3: blur estimation from the plate border
+
+**Method** (`license_plate_restoration/border_psf.py`):
+- **Profiles.** Every plate sits in a margin of constant grey (8 px at ×1) and was blurred
+  together with it. The profile across each of the four borders, averaged along the border (an
+  ESF), depends only on the PSF's projection onto the border normal. Its derivative is the line
+  spread function (tested).
+- **Fit.** Motion (length, angle, step 3° then refined to 1° and ±1 px) and disc (radius 0.5–6 px)
+  models are fitted jointly to the four profiles by least squares.
+  - The margin level is known.
+  - The plate side is left free per pixel, with a ridge towards the observed values.
+  - The fit is reflect-padded like the degradation.
+- **Choice.** The model with the smaller residual is kept. A delta (no blur) is a member of both.
+- **Angle sign.** The two axes cannot tell θ from 180° − θ. A 2-D fit of the margin pixels of the
+  four corners decides, using three plate rings (0–2, 2–6, ≥ 6 px).
+- **How the design was chosen** (grid tuning images only):
+  - A two-level plate model fitted plate texture with long smears, so the per-pixel plate side
+    replaced it.
+  - A single-level corner model picked the mirrored angle. That was found in the pilot and fixed
+    before the full run; the first pilot is archived.
+- **Runs:** all 8,400 grid images and the 300 captured plates, with the frozen Wiener / CLS / RL
+  grids and selection; 213,260 records, 0 errors.
+- **Runtime:** median about 0.85 s per ×1 image and 0.25 s per ×2 image, with 20 parallel workers.
+
+**Kernel error, where each estimator wins.** Similarity to the true kernel, mean [CI]:
+
+| Source | Group | Factor | Border | Cepstrum | L0 (Item 2) | Border − cepstrum |
+|---|---|---|---|---|---|---|
+| synthetic | none | ×1 | **1.00** [1.00, 1.00] | 0.28 [0.22, 0.35] | 0.52 | +0.72 [0.65, 0.78] |
+| synthetic | pure defocus | ×1 | **0.93** [0.85, 0.99] | 0.37 [0.34, 0.41] | **0.93** | +0.55 [0.48, 0.62] |
+| synthetic | pure motion | ×1 | 0.87 [0.82, 0.91] | **0.95** [0.92, 0.98] | 0.81 | −0.09 [−0.14, −0.03] |
+| synthetic | mixed | ×1 | 0.66 [0.64, 0.68] | 0.60 [0.59, 0.62] | **0.93** | +0.06 [0.04, 0.08] |
+| ccpd_base | none | ×1 | **1.00** [1.00, 1.00] | 0.34 [0.25, 0.42] | 0.48 | +0.66 [0.58, 0.75] |
+| ccpd_base | pure defocus | ×1 | 0.90 [0.77, 1.00] | 0.33 [0.30, 0.38] | **0.92** | +0.57 [0.43, 0.68] |
+| ccpd_base | pure motion | ×1 | **0.93** [0.90, 0.97] | **0.93** [0.90, 0.96] | 0.70 | +0.00 [−0.05, 0.06] |
+| ccpd_base | mixed | ×1 | 0.64 [0.62, 0.66] | 0.60 [0.58, 0.62] | **0.86** | +0.04 [0.02, 0.07] |
+
+- **×2:** the same ordering. The border estimate is the best on ccpd_base pure motion: 0.95 against
+  0.91 for the cepstrum and 0.84 for L0.
+- **Model choice:** the border fit names the blur type correctly as follows.
+
+| Group | Called correctly |
+|---|---|
+| No blur | 100% of images |
+| Pure defocus, disc | 82–88% at ×1 |
+| Pure motion, motion | 100% at ×1 |
+
+  Mixed blur is called "motion" in 80–90% of images (`model_choice.csv`).
+- **High noise** (by BSNR, 40 → 20 dB): the border estimate is the most stable.
+
+| Group | Border | Cepstrum | L0 |
+|---|---|---|---|
+| Pure motion | 0.90 → 0.90 | 0.95 → 0.92 | 0.84 → 0.79 |
+| Mixed | 0.72 → 0.72 | 0.69 → 0.68 | 0.96 → 0.86 |
+
+**OCR accuracy** (accuracy-best, test, both factors; border − cepstrum, paired):
+
+| Source, groups | Method | Cepstrum | Border [CI] | Border − cepstrum | Silent change: border / cepstrum |
+|---|---|---|---|---|---|
+| synthetic, motion (397) | Wiener | 63.2 | 50.1 [46.3, 53.5] | −13.1 [−17.1, −9.2] | +3.1 / +4.7 |
+| synthetic, motion | CLS | 61.3 | 48.2 [44.4, 51.6] | −13.1 [−16.9, −9.2] | +4.6 / +5.8 |
+| synthetic, pure defocus (19) | CLS | 44.2 | 90.1 [78.6, 100] | +45.9 [29.5, 60.8] | −0.7 / +1.3 |
+| synthetic, none (4) | CLS | 34.7 | 100.0 | +65.3 [52.5, 80.3] | 0.0 / +6.2 |
+| ccpd_base, motion (267) | Wiener | 60.7 | 57.0 [53.2, 60.9] | −3.7 [−7.1, −0.4] | +8.0 [4.3, 11.7] / +11.8 [7.6, 15.9] |
+| ccpd_base, motion | CLS | 55.4 | 53.7 [49.8, 57.7] | −1.7 [−5.7, 2.1] | +6.2 / +9.4 |
+| ccpd_base, motion | RL | 67.5 | 58.4 [54.7, 62.2] | −9.1 [−11.9, −6.4] | +7.7 / +10.3 |
+| ccpd_base, pure motion (39) | CLS | 63.4 | 69.2 [59.2, 78.5] | +5.8 [−4.6, 15.9] | +7.1 / +8.0 |
+| ccpd_base, pure defocus (10) | CLS | 32.5 | 79.6 [60.8, 93.5] | +47.1 [25.2, 67.3] | +1.2 / +3.8 |
+
+**Captured plates** (210 test plates; unrestored 34.8%):
+- The border fit finds no blur on 299 of 300 plates, because the margin was added after capture
+  and the border is sharp. The restoration therefore uses a 1 × 1 delta kernel:
+
+| Method with the delta kernel | Parameter | Change vs unrestored | What it is |
+|---|---|---|---|
+| RL | k = 1 | 0.0 | identical to unrestored |
+| Wiener | K = 0.1 | +0.6 [−0.0, 1.2] | a contrast scale |
+| CLS | λ = 0.3 | **+3.7 [1.7, 5.6]** | Laplacian smoothing |
+
+- The CLS gain comes from smoothing, not deblurring (claim 6 in the list).
+
+**Takeaways (where each estimator wins).**
+- **The border ESF is the best "is there blur, and is it a disc?" detector.** It names no-blur and
+  defocus images that the cepstrum turns into long false smears (similarity 1.00 / 0.9 against
+  0.3). That makes it +40 to +65 pts better than the cepstrum for OCR on those groups.
+- **Cepstrum** remains best on pure motion at ×1.
+- **L0** is clearly best on mixed blur.
+- **The border estimate is the most noise-stable.**
+- On the motion groups as a whole, the border kernel gives worse OCR than the cepstrum on synthetic
+  plates (−13 pts): small length and angle errors are costly (E5). On ccpd_base it is close
+  (Wiener −3.7, CLS −1.7, RL −9.1), with fewer silent failures than the cepstrum.
+- **It cannot be used on our captured plates,** whose border carries no blur.
+
+**Figures and tables:**
+- `experiments/results/ocr/benchmark_v2/border/analysis/figures/border_kernel_similarity.png`:
+  kernel similarity per group, ×1, for the cepstrum, L0 and border estimates.
+- Tables in `border/analysis/`: `kernel_error.csv`, `kernel_error_by_bsnr.csv`, `model_choice.csv`,
+  `psf_sources.csv`, `captured_border.csv`.
