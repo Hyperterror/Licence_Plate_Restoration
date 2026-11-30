@@ -21,11 +21,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5345961528938055,
-          "psnr": 5.439483417500714,
-          "ssim": 0.16794649340706463
+          "rmse": 0.6866839832393593,
+          "psnr": 3.26486164631677,
+          "ssim": 0.007077544132867171
         },
-        "runtime_ms": 0.8345999522134662,
+        "runtime_ms": 1.4102999120950699,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -40,11 +40,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.056657093735243635,
-          "psnr": 24.93491413359301,
-          "ssim": 0.9232245479852881
+          "rmse": 0.05347728488013644,
+          "psnr": 25.436613012310197,
+          "ssim": 0.9120074032078035
         },
-        "runtime_ms": 0.7039000047370791,
+        "runtime_ms": 1.2287000427022576,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -55,11 +55,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04708593274116091,
-          "psnr": 26.542176441456846,
-          "ssim": 0.9584276301007887
+          "rmse": 0.037862510789322394,
+          "psnr": 28.4358117980454,
+          "ssim": 0.9613878628551195
         },
-        "runtime_ms": 0.45900000259280205,
+        "runtime_ms": 0.5017999792471528,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -70,11 +70,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.043111587884404355,
-          "psnr": 27.308119618665817,
-          "ssim": 0.974596807266466
+          "rmse": 0.033957918095448285,
+          "psnr": 29.38117886996003,
+          "ssim": 0.9778789439330696
         },
-        "runtime_ms": 0.748499995097518,
+        "runtime_ms": 1.0934999445453286,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -85,11 +85,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.043111587884404355,
-          "psnr": 27.308119618665817,
-          "ssim": 0.974596807266466
+          "rmse": 0.033957918095448285,
+          "psnr": 29.38117886996003,
+          "ssim": 0.9778789439330696
         },
-        "runtime_ms": 0.586999929510057,
+        "runtime_ms": 1.5559999737888575,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -100,11 +100,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.039161943105099135,
-          "psnr": 28.14271535735425,
-          "ssim": 0.9768329961905223
+          "rmse": 0.04669928799880733,
+          "psnr": 26.613794817177254,
+          "ssim": 0.9716299328519916
         },
-        "runtime_ms": 12.50179996713996,
+        "runtime_ms": 17.856899998150766,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -113,13 +113,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.0385594460791459,
-          "psnr": 28.277384270538825,
-          "ssim": 0.9801126193924388
+          "rmse": 0.04669928799880733,
+          "psnr": 26.613794817177254,
+          "ssim": 0.9716299328519916
         },
-        "runtime_ms": 8.21710005402565,
+        "runtime_ms": 23.2431999174878,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -151,11 +151,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.6005112987324671,
-          "psnr": 4.429576337044989,
-          "ssim": 0.09999187461926841
+          "rmse": 0.6849688743473076,
+          "psnr": 3.28658325646781,
+          "ssim": 0.01042291926982939
         },
-        "runtime_ms": 0.8671999676153064,
+        "runtime_ms": 2.065100008621812,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -170,11 +170,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05535689512866592,
-          "psnr": 25.136565533707405,
-          "ssim": 0.9166528332105116
+          "rmse": 0.05303587827400055,
+          "psnr": 25.50860469674628,
+          "ssim": 0.9089927299158298
         },
-        "runtime_ms": 0.6291000172495842,
+        "runtime_ms": 1.0685999877750874,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -185,11 +185,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04687417378372078,
-          "psnr": 26.58132748366668,
-          "ssim": 0.9548930206873889
+          "rmse": 0.038322545736312975,
+          "psnr": 28.330912975945935,
+          "ssim": 0.9562697287352393
         },
-        "runtime_ms": 0.46389992348849773,
+        "runtime_ms": 0.4914000164717436,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -200,11 +200,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.04314006280708457,
-          "psnr": 27.302384538980835,
-          "ssim": 0.9717251440438283
+          "rmse": 0.03458198757571016,
+          "psnr": 29.2230009914229,
+          "ssim": 0.9740599861853707
         },
-        "runtime_ms": 0.7079000351950526,
+        "runtime_ms": 0.936600030399859,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -215,11 +215,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.04314006280708457,
-          "psnr": 27.302384538980835,
-          "ssim": 0.9717251440438283
+          "rmse": 0.03458198757571016,
+          "psnr": 29.2230009914229,
+          "ssim": 0.9740599861853707
         },
-        "runtime_ms": 0.6113999988883734,
+        "runtime_ms": 0.8901000255718827,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -230,11 +230,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.03822918876579262,
-          "psnr": 28.352098354700722,
-          "ssim": 0.9751778698684288
+          "rmse": 0.04512061492951718,
+          "psnr": 26.912499803421483,
+          "ssim": 0.9675330308723683
         },
-        "runtime_ms": 13.47209990490228,
+        "runtime_ms": 13.75809998717159,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -243,13 +243,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.03758771325588863,
-          "psnr": 28.49908189783228,
-          "ssim": 0.978498314771752
+          "rmse": 0.04512061492951718,
+          "psnr": 26.912499803421483,
+          "ssim": 0.9675330308723683
         },
-        "runtime_ms": 8.737399941310287,
+        "runtime_ms": 16.03539998177439,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -281,11 +281,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.6031025844605291,
-          "psnr": 4.3921762090740115,
-          "ssim": 0.09397975731289454
+          "rmse": 0.6890570158394816,
+          "psnr": 3.234896820483448,
+          "ssim": 0.006447627724860182
         },
-        "runtime_ms": 0.9297000942751765,
+        "runtime_ms": 0.9933999972417951,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -300,11 +300,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.058418334948712895,
-          "psnr": 24.669016510717803,
-          "ssim": 0.9135312504808816
+          "rmse": 0.05381528819688351,
+          "psnr": 25.381886592119063,
+          "ssim": 0.9029450253639403
         },
-        "runtime_ms": 0.6066999631002545,
+        "runtime_ms": 0.7009999826550484,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -315,11 +315,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04961568323202922,
-          "psnr": 26.087620476432342,
-          "ssim": 0.9514938385528512
+          "rmse": 0.039021526509506924,
+          "psnr": 28.173914902987892,
+          "ssim": 0.9549039094158651
         },
-        "runtime_ms": 0.47750002704560757,
+        "runtime_ms": 0.5545000312849879,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -330,11 +330,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.045315691114291706,
-          "psnr": 26.875027843009445,
-          "ssim": 0.9702654149448132
+          "rmse": 0.034581812657058494,
+          "psnr": 29.223044925506883,
+          "ssim": 0.9743720171551712
         },
-        "runtime_ms": 1.051599974744022,
+        "runtime_ms": 0.8858999935910106,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -345,11 +345,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.045315691114291706,
-          "psnr": 26.875027843009445,
-          "ssim": 0.9702654149448132
+          "rmse": 0.034581812657058494,
+          "psnr": 29.223044925506883,
+          "ssim": 0.9743720171551712
         },
-        "runtime_ms": 0.6172999273985624,
+        "runtime_ms": 1.1122999712824821,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -360,11 +360,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.0420458638426601,
-          "psnr": 27.525534408098974,
-          "ssim": 0.9713326294430439
+          "rmse": 0.04915258547186196,
+          "psnr": 26.169072658720083,
+          "ssim": 0.9638102527704965
         },
-        "runtime_ms": 12.278700014576316,
+        "runtime_ms": 14.682500041089952,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -373,13 +373,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 30,
+        "best_param": 50,
         "metrics": {
-          "rmse": 0.0420458638426601,
-          "psnr": 27.525534408098974,
-          "ssim": 0.9713326294430439
+          "rmse": 0.04891755478511315,
+          "psnr": 26.210705198648554,
+          "ssim": 0.9586303718704756
         },
-        "runtime_ms": 12.354699894785881,
+        "runtime_ms": 24.6331999078393,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -411,11 +411,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.6075072689578752,
-          "psnr": 4.328970425394386,
-          "ssim": 0.08815116482200472
+          "rmse": 0.6892836012121448,
+          "psnr": 3.232041074183973,
+          "ssim": 0.004456545221790777
         },
-        "runtime_ms": 0.8613000391051173,
+        "runtime_ms": 0.9334000060334802,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -430,11 +430,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05632177162822356,
-          "psnr": 24.986473854215085,
-          "ssim": 0.9081062326035634
+          "rmse": 0.054254065363214636,
+          "psnr": 25.31135427450634,
+          "ssim": 0.8965958769658143
         },
-        "runtime_ms": 0.7576999487355351,
+        "runtime_ms": 0.7109000580385327,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -445,11 +445,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04621314964970699,
-          "psnr": 26.7046886240544,
-          "ssim": 0.949731169556056
+          "rmse": 0.03772196241912603,
+          "psnr": 28.468114438721564,
+          "ssim": 0.9519834904736235
         },
-        "runtime_ms": 0.4781999159604311,
+        "runtime_ms": 0.5854000337421894,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -460,11 +460,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.041338036896814895,
-          "psnr": 27.67300302883553,
-          "ssim": 0.9706181231659342
+          "rmse": 0.03269040170767621,
+          "psnr": 29.711594853394022,
+          "ssim": 0.9735536320012341
         },
-        "runtime_ms": 0.659500015899539,
+        "runtime_ms": 0.9864000603556633,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -475,11 +475,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.041338036896814895,
-          "psnr": 27.67300302883553,
-          "ssim": 0.9706181231659342
+          "rmse": 0.03269040170767621,
+          "psnr": 29.711594853394022,
+          "ssim": 0.9735536320012341
         },
-        "runtime_ms": 0.817999942228198,
+        "runtime_ms": 0.7523000240325928,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -490,11 +490,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.03626536891635144,
-          "psnr": 28.810158004733633,
-          "ssim": 0.974684905689092
+          "rmse": 0.04275744821333664,
+          "psnr": 27.379764432191294,
+          "ssim": 0.9691202456857977
         },
-        "runtime_ms": 13.094800058752298,
+        "runtime_ms": 13.96730006672442,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -503,13 +503,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.035291704902236994,
-          "psnr": 29.04654721718783,
-          "ssim": 0.9787043515999659
+          "rmse": 0.04275744821333664,
+          "psnr": 27.379764432191294,
+          "ssim": 0.9691202456857977
         },
-        "runtime_ms": 8.549800026230514,
+        "runtime_ms": 17.356500029563904,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -541,11 +541,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5446726103181067,
-          "psnr": 5.277289266587517,
-          "ssim": 0.1482869829357654
+          "rmse": 0.6722683867607648,
+          "psnr": 3.449146216915398,
+          "ssim": 0.020147895089049014
         },
-        "runtime_ms": 1.1262999614700675,
+        "runtime_ms": 0.924200052395463,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -560,11 +560,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05345121371881202,
-          "psnr": 25.440848576027157,
-          "ssim": 0.8983743169940261
+          "rmse": 0.05350158531134443,
+          "psnr": 25.432666983213377,
+          "ssim": 0.8801994204581038
         },
-        "runtime_ms": 0.6145000224933028,
+        "runtime_ms": 0.9774999925866723,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -575,11 +575,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04573494479181695,
-          "psnr": 26.795036816600618,
-          "ssim": 0.9446458134736165
+          "rmse": 0.03755395020283522,
+          "psnr": 28.506887478888203,
+          "ssim": 0.9451881449513247
         },
-        "runtime_ms": 0.9223000379279256,
+        "runtime_ms": 0.8388999849557877,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -590,11 +590,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.041447470927381096,
-          "psnr": 27.650039288181215,
-          "ssim": 0.9675999663546642
+          "rmse": 0.032771943646896826,
+          "psnr": 29.689956012090008,
+          "ssim": 0.9690190846185189
         },
-        "runtime_ms": 1.3562999665737152,
+        "runtime_ms": 0.907599925994873,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -605,11 +605,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.041447470927381096,
-          "psnr": 27.650039288181215,
-          "ssim": 0.9675999663546642
+          "rmse": 0.032771943646896826,
+          "psnr": 29.689956012090008,
+          "ssim": 0.9690190846185189
         },
-        "runtime_ms": 0.597400008700788,
+        "runtime_ms": 0.7143999682739377,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -620,30 +620,30 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.03639060679763955,
-          "psnr": 28.780214053612273,
-          "ssim": 0.9704091331338385
+          "rmse": 0.04282109962692926,
+          "psnr": 27.366843688157303,
+          "ssim": 0.9616996237696035
         },
-        "runtime_ms": 13.697199989110231,
+        "runtime_ms": 14.380599954165518,
         "readability": {
-          "segmented_crops": 10,
+          "segmented_crops": 9,
           "expected_chars": 10,
-          "segmentation_status": "exact_match"
+          "segmentation_status": "under_segmented_merging"
         },
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.035431022402093844,
-          "psnr": 29.012326308582757,
-          "ssim": 0.9754337472541749
+          "rmse": 0.04282109962692926,
+          "psnr": 27.366843688157303,
+          "ssim": 0.9616996237696035
         },
-        "runtime_ms": 9.00670001283288,
+        "runtime_ms": 18.456799909472466,
         "readability": {
-          "segmented_crops": 10,
+          "segmented_crops": 9,
           "expected_chars": 10,
-          "segmentation_status": "exact_match"
+          "segmentation_status": "under_segmented_merging"
         },
         "failures": []
       }
@@ -671,11 +671,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5119722928428001,
-          "psnr": 5.815070834822479,
-          "ssim": 0.19796482257484588
+          "rmse": 0.6392298843727777,
+          "psnr": 3.8868585939436047,
+          "ssim": 0.06276420179672997
         },
-        "runtime_ms": 0.9936999995261431,
+        "runtime_ms": 1.0495999595150352,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -690,11 +690,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.056837204153602335,
-          "psnr": 24.907345867011795,
-          "ssim": 0.9205858949410979
+          "rmse": 0.05327141803421952,
+          "psnr": 25.470114851147777,
+          "ssim": 0.9111645642032743
         },
-        "runtime_ms": 0.5934000946581364,
+        "runtime_ms": 0.8080999832600355,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -705,11 +705,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04847843078619975,
-          "psnr": 26.28902892861928,
-          "ssim": 0.955672322282776
+          "rmse": 0.03862535325362272,
+          "psnr": 28.262550712948645,
+          "ssim": 0.9581350789226529
         },
-        "runtime_ms": 0.4762999014928937,
+        "runtime_ms": 0.606000074185431,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -720,11 +720,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.04463736683272079,
-          "psnr": 27.006028648680314,
-          "ssim": 0.9715494338221717
+          "rmse": 0.034741100660916645,
+          "psnr": 29.183128528722367,
+          "ssim": 0.9743875519333687
         },
-        "runtime_ms": 1.1950000189244747,
+        "runtime_ms": 0.9443999733775854,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -735,11 +735,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.04463736683272079,
-          "psnr": 27.006028648680314,
-          "ssim": 0.9715494338221717
+          "rmse": 0.034741100660916645,
+          "psnr": 29.183128528722367,
+          "ssim": 0.9743875519333687
         },
-        "runtime_ms": 0.6028000498190522,
+        "runtime_ms": 0.7955000037327409,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -750,11 +750,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.03910886200312814,
-          "psnr": 28.154496420897214,
-          "ssim": 0.9753578242949529
+          "rmse": 0.04591707268794092,
+          "psnr": 26.760516138681517,
+          "ssim": 0.9674193778746393
         },
-        "runtime_ms": 16.331500024534762,
+        "runtime_ms": 14.243199955672026,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -763,13 +763,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.03880335036121525,
-          "psnr": 28.222615498130992,
-          "ssim": 0.9780523730231938
+          "rmse": 0.04591707268794092,
+          "psnr": 26.760516138681517,
+          "ssim": 0.9674193778746393
         },
-        "runtime_ms": 8.02419998217374,
+        "runtime_ms": 15.784299932420254,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -801,11 +801,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5531552018128534,
-          "psnr": 5.143059983882087,
-          "ssim": 0.1544357094754824
+          "rmse": 0.6822594718849245,
+          "psnr": 3.32100852514223,
+          "ssim": 0.01500107060340531
         },
-        "runtime_ms": 0.919099897146225,
+        "runtime_ms": 1.131199998781085,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -820,11 +820,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05283368128408798,
-          "psnr": 25.541782559811807,
-          "ssim": 0.902144167412447
+          "rmse": 0.05149617004613789,
+          "psnr": 25.764501395751147,
+          "ssim": 0.8862842728946723
         },
-        "runtime_ms": 0.7344000041484833,
+        "runtime_ms": 0.7821000181138515,
         "readability": {
           "segmented_crops": 9,
           "expected_chars": 10,
@@ -835,11 +835,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04422400272968634,
-          "psnr": 27.086839036709634,
-          "ssim": 0.9462161531987443
+          "rmse": 0.03608987427964178,
+          "psnr": 28.85229261636205,
+          "ssim": 0.9468108446910048
         },
-        "runtime_ms": 0.5051000043749809,
+        "runtime_ms": 0.9662999073043466,
         "readability": {
           "segmented_crops": 9,
           "expected_chars": 10,
@@ -850,11 +850,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.03960020162830155,
-          "psnr": 28.046052056320143,
-          "ssim": 0.9691583599821275
+          "rmse": 0.03126427519536714,
+          "psnr": 30.099032703684333,
+          "ssim": 0.970512201980435
         },
-        "runtime_ms": 0.7459999760612845,
+        "runtime_ms": 1.1449999874457717,
         "readability": {
           "segmented_crops": 9,
           "expected_chars": 10,
@@ -865,11 +865,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.03960020162830155,
-          "psnr": 28.046052056320143,
-          "ssim": 0.9691583599821275
+          "rmse": 0.03126427519536714,
+          "psnr": 30.099032703684333,
+          "ssim": 0.970512201980435
         },
-        "runtime_ms": 0.6074999691918492,
+        "runtime_ms": 0.7832000264897943,
         "readability": {
           "segmented_crops": 9,
           "expected_chars": 10,
@@ -880,11 +880,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.04163675659164642,
-          "psnr": 27.610462167866068,
-          "ssim": 0.9668045376843069
+          "rmse": 0.05007903505132972,
+          "psnr": 26.006880958540492,
+          "ssim": 0.9584566158953159
         },
-        "runtime_ms": 12.725100037641823,
+        "runtime_ms": 15.60269994661212,
         "readability": {
           "segmented_crops": 9,
           "expected_chars": 10,
@@ -895,11 +895,11 @@
       "richardson_lucy_oracle": {
         "best_param": 20,
         "metrics": {
-          "rmse": 0.040731681239076105,
-          "psnr": 27.801353272483617,
-          "ssim": 0.9717180959618948
+          "rmse": 0.0493175747254882,
+          "psnr": 26.139965774225082,
+          "ssim": 0.9632453285881672
         },
-        "runtime_ms": 8.245699922554195,
+        "runtime_ms": 11.860999977216125,
         "readability": {
           "segmented_crops": 9,
           "expected_chars": 10,
@@ -931,11 +931,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5527896599018433,
-          "psnr": 5.148801783356285,
-          "ssim": 0.13851439532648335
+          "rmse": 0.6830090794227652,
+          "psnr": 3.3114704617427875,
+          "ssim": 0.014717055650580516
         },
-        "runtime_ms": 0.8888000156730413,
+        "runtime_ms": 1.3461000053212047,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -950,11 +950,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05523250339768477,
-          "psnr": 25.156105441099026,
-          "ssim": 0.9093962047974017
+          "rmse": 0.05303561256591381,
+          "psnr": 25.50864821288995,
+          "ssim": 0.8976382001012342
         },
-        "runtime_ms": 0.986300059594214,
+        "runtime_ms": 0.7140000816434622,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -965,11 +965,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04716681560448298,
-          "psnr": 26.52726886986425,
-          "ssim": 0.9500189564403894
+          "rmse": 0.03765474679259271,
+          "psnr": 28.483605368874315,
+          "ssim": 0.9523805163906086
         },
-        "runtime_ms": 0.5949999904260039,
+        "runtime_ms": 0.5864000413566828,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -980,11 +980,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.04255272304032685,
-          "psnr": 27.42145286503156,
-          "ssim": 0.9706425719559008
+          "rmse": 0.03282877779427586,
+          "psnr": 29.674905712505698,
+          "ssim": 0.9740914278801013
         },
-        "runtime_ms": 0.8766000391915441,
+        "runtime_ms": 1.1065000435337424,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -995,11 +995,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.04255272304032685,
-          "psnr": 27.42145286503156,
-          "ssim": 0.9706425719559008
+          "rmse": 0.03282877779427586,
+          "psnr": 29.674905712505698,
+          "ssim": 0.9740914278801013
         },
-        "runtime_ms": 0.6377999670803547,
+        "runtime_ms": 0.6104999920353293,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1010,11 +1010,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.042924141939898464,
-          "psnr": 27.34596755385548,
-          "ssim": 0.9695503917140297
+          "rmse": 0.051587765017481683,
+          "psnr": 25.74906574088643,
+          "ssim": 0.9637575057526455
         },
-        "runtime_ms": 16.789599903859198,
+        "runtime_ms": 16.13340002950281,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1023,13 +1023,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.042235457492453075,
-          "psnr": 27.48645594397653,
-          "ssim": 0.9735991221781889
+          "rmse": 0.051587765017481683,
+          "psnr": 25.74906574088643,
+          "ssim": 0.9637575057526455
         },
-        "runtime_ms": 14.507999992929399,
+        "runtime_ms": 22.063500015065074,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1061,11 +1061,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.516569058191155,
-          "psnr": 5.737432221066206,
-          "ssim": 0.18986192806293076
+          "rmse": 0.6807446531170429,
+          "psnr": 3.3403152224814585,
+          "ssim": 0.017397328971697927
         },
-        "runtime_ms": 0.7747000781819224,
+        "runtime_ms": 1.0417000157758594,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -1080,11 +1080,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05900659802556582,
-          "psnr": 24.58198847024809,
-          "ssim": 0.909009474469224
+          "rmse": 0.053359555330880805,
+          "psnr": 25.45575596494462,
+          "ssim": 0.897923016760137
         },
-        "runtime_ms": 1.0787000646814704,
+        "runtime_ms": 0.7557000499218702,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1095,11 +1095,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.05235867432374022,
-          "psnr": 25.620227158840034,
-          "ssim": 0.9492521984272388
+          "rmse": 0.039450875126068756,
+          "psnr": 28.078867170659176,
+          "ssim": 0.9535016127957843
         },
-        "runtime_ms": 0.4657000536099076,
+        "runtime_ms": 0.7728999480605125,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1110,11 +1110,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.04871429075246021,
-          "psnr": 26.246872322115014,
-          "ssim": 0.9693455842907011
+          "rmse": 0.03569872719627167,
+          "psnr": 28.94694535926309,
+          "ssim": 0.9737944859401462
         },
-        "runtime_ms": 0.775699969381094,
+        "runtime_ms": 1.0089999996125698,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1125,11 +1125,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.04871429075246021,
-          "psnr": 26.246872322115014,
-          "ssim": 0.9693455842907011
+          "rmse": 0.03569872719627167,
+          "psnr": 28.94694535926309,
+          "ssim": 0.9737944859401462
         },
-        "runtime_ms": 1.1033000191673636,
+        "runtime_ms": 0.772200059145689,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1140,11 +1140,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.04528797513127972,
-          "psnr": 26.8803419320996,
-          "ssim": 0.9702421359854689
+          "rmse": 0.04763674371646451,
+          "psnr": 26.44115866095746,
+          "ssim": 0.9674124690859147
         },
-        "runtime_ms": 19.697299925610423,
+        "runtime_ms": 15.881599974818528,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1153,13 +1153,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.04514005067121915,
-          "psnr": 26.908759154957554,
-          "ssim": 0.9743855880955862
+          "rmse": 0.04763674371646451,
+          "psnr": 26.44115866095746,
+          "ssim": 0.9674124690859147
         },
-        "runtime_ms": 9.102900046855211,
+        "runtime_ms": 15.27690002694726,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1191,11 +1191,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5996417878089896,
-          "psnr": 4.4421621935103754,
-          "ssim": 0.0957632132779825
+          "rmse": 0.6818246444389022,
+          "psnr": 3.326546106425497,
+          "ssim": 0.0063008069438772836
         },
-        "runtime_ms": 0.7775000995025039,
+        "runtime_ms": 1.007899991236627,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -1210,11 +1210,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05425378634988057,
-          "psnr": 25.311398943698276,
-          "ssim": 0.9219268712976028
+          "rmse": 0.05446649933162986,
+          "psnr": 25.277410735702066,
+          "ssim": 0.9116751668470242
         },
-        "runtime_ms": 0.6140000186860561,
+        "runtime_ms": 0.7661000126972795,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1225,11 +1225,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.046036344722059204,
-          "psnr": 26.737983331626907,
-          "ssim": 0.9568839462432254
+          "rmse": 0.03828475619170262,
+          "psnr": 28.339482285458757,
+          "ssim": 0.9585819310748256
         },
-        "runtime_ms": 0.48189994413405657,
+        "runtime_ms": 0.5518998950719833,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1240,11 +1240,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.04200074592429201,
-          "psnr": 27.53485993112424,
-          "ssim": 0.9734206973308659
+          "rmse": 0.0339195307338332,
+          "psnr": 29.391003294059146,
+          "ssim": 0.9759280933298052
         },
-        "runtime_ms": 0.6799999391660094,
+        "runtime_ms": 0.8698999881744385,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1255,11 +1255,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.04200074592429201,
-          "psnr": 27.53485993112424,
-          "ssim": 0.9734206973308659
+          "rmse": 0.0339195307338332,
+          "psnr": 29.391003294059146,
+          "ssim": 0.9759280933298052
         },
-        "runtime_ms": 0.5903000710532069,
+        "runtime_ms": 0.7519000209867954,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1270,11 +1270,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.03594332827157805,
-          "psnr": 28.88763421340242,
-          "ssim": 0.9771535017934779
+          "rmse": 0.04078423273495939,
+          "psnr": 27.790154071381888,
+          "ssim": 0.9736754478536103
         },
-        "runtime_ms": 15.680199954658747,
+        "runtime_ms": 18.965800059959292,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1283,13 +1283,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.03447287098741795,
-          "psnr": 29.25045091897698,
-          "ssim": 0.9808631250324279
+          "rmse": 0.04078423273495939,
+          "psnr": 27.790154071381888,
+          "ssim": 0.9736754478536103
         },
-        "runtime_ms": 13.827299932017922,
+        "runtime_ms": 15.002999920397997,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1321,11 +1321,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.6386758001888557,
-          "psnr": 3.894390784200648,
-          "ssim": 0.053369881902457
+          "rmse": 0.6822769971127683,
+          "psnr": 3.320785413194107,
+          "ssim": 0.009687912345330958
         },
-        "runtime_ms": 0.9059999138116837,
+        "runtime_ms": 2.665999927558005,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -1340,11 +1340,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05699225445938643,
-          "psnr": 24.883683263434186,
-          "ssim": 0.919571581981675
+          "rmse": 0.05477445760601682,
+          "psnr": 25.228438285342474,
+          "ssim": 0.9100015701985888
         },
-        "runtime_ms": 0.8486000588163733,
+        "runtime_ms": 0.7747000781819224,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1355,11 +1355,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04937043638154194,
-          "psnr": 26.130660681350477,
-          "ssim": 0.9559221677293147
+          "rmse": 0.03873948808851802,
+          "psnr": 28.236922448693726,
+          "ssim": 0.9594183917129306
         },
-        "runtime_ms": 0.47910003922879696,
+        "runtime_ms": 1.0075001046061516,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1370,11 +1370,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.04582635377486701,
-          "psnr": 26.777693930143,
-          "ssim": 0.9720236946876133
+          "rmse": 0.03528684069206339,
+          "psnr": 29.047744464664532,
+          "ssim": 0.9759053386056628
         },
-        "runtime_ms": 0.700599979609251,
+        "runtime_ms": 0.8939000545069575,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1385,11 +1385,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.04582635377486701,
-          "psnr": 26.777693930143,
-          "ssim": 0.9720236946876133
+          "rmse": 0.03528684069206339,
+          "psnr": 29.047744464664532,
+          "ssim": 0.9759053386056628
         },
-        "runtime_ms": 0.5925000878050923,
+        "runtime_ms": 2.180399955250323,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1400,11 +1400,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.04109782040876637,
-          "psnr": 27.723624199727187,
-          "ssim": 0.9738046891176564
+          "rmse": 0.04670246407114106,
+          "psnr": 26.613204099911837,
+          "ssim": 0.9698094591793782
         },
-        "runtime_ms": 12.952600023709238,
+        "runtime_ms": 18.691099947318435,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1413,13 +1413,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.040575303330504665,
-          "psnr": 27.834764496320766,
-          "ssim": 0.9776396399918347
+          "rmse": 0.04670246407114106,
+          "psnr": 26.613204099911837,
+          "ssim": 0.9698094591793782
         },
-        "runtime_ms": 8.498599985614419,
+        "runtime_ms": 23.404399980790913,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1451,11 +1451,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.49528669608190184,
-          "psnr": 6.102866749287529,
-          "ssim": 0.20715047402722953
+          "rmse": 0.6913498392945886,
+          "psnr": 3.206042675445118,
+          "ssim": 0.0069767040546069095
         },
-        "runtime_ms": 1.092399936169386,
+        "runtime_ms": 0.9289000881835818,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -1470,11 +1470,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.052482433112677904,
-          "psnr": 25.599720780988168,
-          "ssim": 0.8992776188142484
+          "rmse": 0.05138258534541004,
+          "psnr": 25.78368095468356,
+          "ssim": 0.8872941771320221
         },
-        "runtime_ms": 0.6149999098852277,
+        "runtime_ms": 0.6210000719875097,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1485,11 +1485,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04391488655464883,
-          "psnr": 27.147764696471658,
-          "ssim": 0.9441861919873188
+          "rmse": 0.03644667816176291,
+          "psnr": 28.7668409637968,
+          "ssim": 0.9439873070329469
         },
-        "runtime_ms": 0.4711000947281718,
+        "runtime_ms": 0.5595000693574548,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1500,11 +1500,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.040448043617108694,
-          "psnr": 27.86204958824882,
-          "ssim": 0.9672428427643279
+          "rmse": 0.03284240425114094,
+          "psnr": 29.671301151159298,
+          "ssim": 0.9685172277266583
         },
-        "runtime_ms": 0.8956000674515963,
+        "runtime_ms": 0.8761000353842974,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1515,11 +1515,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.040448043617108694,
-          "psnr": 27.86204958824882,
-          "ssim": 0.9672428427643279
+          "rmse": 0.03284240425114094,
+          "psnr": 29.671301151159298,
+          "ssim": 0.9685172277266583
         },
-        "runtime_ms": 0.5945999873802066,
+        "runtime_ms": 1.4151000650599599,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1530,11 +1530,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.0337734652172912,
-          "psnr": 29.428487553923954,
-          "ssim": 0.9710392894566809
+          "rmse": 0.04068294227874914,
+          "psnr": 27.81175290986459,
+          "ssim": 0.9621613942559973
         },
-        "runtime_ms": 12.995800003409386,
+        "runtime_ms": 15.651399968191981,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1545,11 +1545,11 @@
       "richardson_lucy_oracle": {
         "best_param": 20,
         "metrics": {
-          "rmse": 0.032597382904782736,
-          "psnr": 29.736345321117334,
-          "ssim": 0.9763527999957752
+          "rmse": 0.04055815942880142,
+          "psnr": 27.83843523920076,
+          "ssim": 0.965884486639463
         },
-        "runtime_ms": 9.671800071373582,
+        "runtime_ms": 12.082499917596579,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1581,11 +1581,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5355631747457057,
-          "psnr": 5.423785853311124,
-          "ssim": 0.18048848142377916
+          "rmse": 0.664205106122501,
+          "psnr": 3.5539558011211665,
+          "ssim": 0.03720070250812069
         },
-        "runtime_ms": 0.8086999878287315,
+        "runtime_ms": 1.6648999880999327,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -1600,11 +1600,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05492896156278145,
-          "psnr": 25.203972225586572,
-          "ssim": 0.9208613503998541
+          "rmse": 0.05450850043877313,
+          "psnr": 25.270715310142883,
+          "ssim": 0.9094826282798768
         },
-        "runtime_ms": 0.9704000549390912,
+        "runtime_ms": 0.8246999932453036,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1615,11 +1615,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04551034610674785,
-          "psnr": 26.837797233322295,
-          "ssim": 0.9575043997912238
+          "rmse": 0.037326491292153596,
+          "psnr": 28.559656640838284,
+          "ssim": 0.9601121837251327
         },
-        "runtime_ms": 0.48470008186995983,
+        "runtime_ms": 0.7353000110015273,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1630,11 +1630,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.041825599997283004,
-          "psnr": 27.571156405451156,
-          "ssim": 0.9738825898592467
+          "rmse": 0.03378429432085403,
+          "psnr": 29.42570296189857,
+          "ssim": 0.9767105127184693
         },
-        "runtime_ms": 0.7504000095650554,
+        "runtime_ms": 0.9793000062927604,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1645,11 +1645,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.041825599997283004,
-          "psnr": 27.571156405451156,
-          "ssim": 0.9738825898592467
+          "rmse": 0.03378429432085403,
+          "psnr": 29.42570296189857,
+          "ssim": 0.9767105127184693
         },
-        "runtime_ms": 0.9195999009534717,
+        "runtime_ms": 0.9720999514684081,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1660,11 +1660,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.036979202809588704,
-          "psnr": 28.640849110226178,
-          "ssim": 0.9771865299070501
+          "rmse": 0.04479841635445188,
+          "psnr": 26.97474676498318,
+          "ssim": 0.9707318519696139
         },
-        "runtime_ms": 14.028099947609007,
+        "runtime_ms": 15.255199978128076,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1673,13 +1673,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.036241401513503566,
-          "psnr": 28.815900316034934,
-          "ssim": 0.9801117441953666
+          "rmse": 0.04479841635445188,
+          "psnr": 26.97474676498318,
+          "ssim": 0.9707318519696139
         },
-        "runtime_ms": 8.401600061915815,
+        "runtime_ms": 16.14970003720373,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1711,11 +1711,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5957922125365074,
-          "psnr": 4.498103552950749,
-          "ssim": 0.09869450659288391
+          "rmse": 0.6816358082961129,
+          "psnr": 3.328952057992545,
+          "ssim": 0.013679169869727285
         },
-        "runtime_ms": 1.155500067397952,
+        "runtime_ms": 1.0337999556213617,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -1730,28 +1730,26 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05390726128870615,
-          "psnr": 25.367054631249694,
-          "ssim": 0.9013541992256079
+          "rmse": 0.05333783138488105,
+          "psnr": 25.45929291755185,
+          "ssim": 0.8841700283784555
         },
-        "runtime_ms": 0.6641000509262085,
+        "runtime_ms": 0.5992999067530036,
         "readability": {
-          "segmented_crops": 8,
+          "segmented_crops": 9,
           "expected_chars": 10,
           "segmentation_status": "under_segmented_merging"
         },
-        "failures": [
-          "character_merging"
-        ]
+        "failures": []
       },
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04520868539188318,
-          "psnr": 26.895562429697577,
-          "ssim": 0.945760526177198
+          "rmse": 0.037515782842146995,
+          "psnr": 28.515719733855217,
+          "ssim": 0.9461231038839402
         },
-        "runtime_ms": 0.46850007493048906,
+        "runtime_ms": 0.5793999880552292,
         "readability": {
           "segmented_crops": 8,
           "expected_chars": 10,
@@ -1764,11 +1762,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.04084156359712876,
-          "psnr": 27.777952790759343,
-          "ssim": 0.9678517218074348
+          "rmse": 0.03301709881492482,
+          "psnr": 29.62522180984955,
+          "ssim": 0.9684230405232713
         },
-        "runtime_ms": 0.6908999057486653,
+        "runtime_ms": 1.1687000514939427,
         "readability": {
           "segmented_crops": 8,
           "expected_chars": 10,
@@ -1781,11 +1779,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.04084156359712876,
-          "psnr": 27.777952790759343,
-          "ssim": 0.9678517218074348
+          "rmse": 0.03301709881492482,
+          "psnr": 29.62522180984955,
+          "ssim": 0.9684230405232713
         },
-        "runtime_ms": 0.7563999388366938,
+        "runtime_ms": 1.019699964672327,
         "readability": {
           "segmented_crops": 8,
           "expected_chars": 10,
@@ -1798,28 +1796,26 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.040329994726570055,
-          "psnr": 27.8874366955886,
-          "ssim": 0.967328401766914
+          "rmse": 0.0475135381361749,
+          "psnr": 26.46365256534618,
+          "ssim": 0.960330755707214
         },
-        "runtime_ms": 14.06029995996505,
+        "runtime_ms": 18.799299956299365,
         "readability": {
-          "segmented_crops": 8,
+          "segmented_crops": 9,
           "expected_chars": 10,
           "segmentation_status": "under_segmented_merging"
         },
-        "failures": [
-          "character_merging"
-        ]
+        "failures": []
       },
       "richardson_lucy_oracle": {
         "best_param": 20,
         "metrics": {
-          "rmse": 0.03920902384342693,
-          "psnr": 28.132279397143204,
-          "ssim": 0.9723296379456839
+          "rmse": 0.04712988405698638,
+          "psnr": 26.534072572714337,
+          "ssim": 0.9646176163274809
         },
-        "runtime_ms": 8.22449999395758,
+        "runtime_ms": 10.375099955126643,
         "readability": {
           "segmented_crops": 8,
           "expected_chars": 10,
@@ -1853,11 +1849,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5001065630551741,
-          "psnr": 6.018748920646574,
-          "ssim": 0.1909031056472078
+          "rmse": 0.6716645610274223,
+          "psnr": 3.456951314694994,
+          "ssim": 0.021331224778102956
         },
-        "runtime_ms": 0.9409000631421804,
+        "runtime_ms": 1.560300006531179,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -1872,11 +1868,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.055635765335849734,
-          "psnr": 25.0929186667924,
-          "ssim": 0.9056361691679526
+          "rmse": 0.05247027644144717,
+          "psnr": 25.601732954005847,
+          "ssim": 0.8919896008502534
         },
-        "runtime_ms": 0.6084999768063426,
+        "runtime_ms": 0.8647000649943948,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1887,11 +1883,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.047996247062106374,
-          "psnr": 26.375854395795972,
-          "ssim": 0.9487528001302659
+          "rmse": 0.03721307599583479,
+          "psnr": 28.586088602899444,
+          "ssim": 0.951493164771635
         },
-        "runtime_ms": 0.5212000105530024,
+        "runtime_ms": 0.9329000022262335,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1902,11 +1898,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.043160477669822526,
-          "psnr": 27.29827514993076,
-          "ssim": 0.9695052220127388
+          "rmse": 0.032232737119548785,
+          "psnr": 29.83405627545384,
+          "ssim": 0.9725122409666421
         },
-        "runtime_ms": 0.8378999773412943,
+        "runtime_ms": 0.9237000485882163,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1917,11 +1913,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.043160477669822526,
-          "psnr": 27.29827514993076,
-          "ssim": 0.9695052220127388
+          "rmse": 0.032232737119548785,
+          "psnr": 29.83405627545384,
+          "ssim": 0.9725122409666421
         },
-        "runtime_ms": 0.6972999544814229,
+        "runtime_ms": 0.8014000486582518,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1932,11 +1928,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.043829732419206194,
-          "psnr": 27.16462361417016,
-          "ssim": 0.9651513854176994
+          "rmse": 0.050625694740505316,
+          "psnr": 25.912580077561294,
+          "ssim": 0.9550292645603158
         },
-        "runtime_ms": 12.930499971844256,
+        "runtime_ms": 19.83590004965663,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1947,11 +1943,11 @@
       "richardson_lucy_oracle": {
         "best_param": 30,
         "metrics": {
-          "rmse": 0.043829732419206194,
-          "psnr": 27.16462361417016,
-          "ssim": 0.9651513854176994
+          "rmse": 0.050625694740505316,
+          "psnr": 25.912580077561294,
+          "ssim": 0.9550292645603158
         },
-        "runtime_ms": 13.174899970181286,
+        "runtime_ms": 20.23839997127652,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -1983,11 +1979,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.582075554358639,
-          "psnr": 4.70041279114765,
-          "ssim": 0.12078565812284929
+          "rmse": 0.6810590045178362,
+          "psnr": 3.3363052147126444,
+          "ssim": 0.020012368715457744
         },
-        "runtime_ms": 1.2517999857664108,
+        "runtime_ms": 1.1493000201880932,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -2002,11 +1998,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05655008232130635,
-          "psnr": 24.95133517050418,
-          "ssim": 0.9115035143121272
+          "rmse": 0.05288793692624845,
+          "psnr": 25.532867475661618,
+          "ssim": 0.8995474400007349
         },
-        "runtime_ms": 0.9030998917296529,
+        "runtime_ms": 0.6304999114945531,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2017,11 +2013,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04858825891786334,
-          "psnr": 26.269373258053275,
-          "ssim": 0.951209444467962
+          "rmse": 0.038716008931985214,
+          "psnr": 28.24218837239263,
+          "ssim": 0.9544644620091878
         },
-        "runtime_ms": 0.5094000371173024,
+        "runtime_ms": 0.5444000707939267,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2032,11 +2028,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.04477899982035558,
-          "psnr": 26.97851222020967,
-          "ssim": 0.9704094565622127
+          "rmse": 0.034776860161454634,
+          "psnr": 29.174192619242106,
+          "ssim": 0.9740498328683875
         },
-        "runtime_ms": 1.348600024357438,
+        "runtime_ms": 1.3267999747768044,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2047,11 +2043,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.04477899982035558,
-          "psnr": 26.97851222020967,
-          "ssim": 0.9704094565622127
+          "rmse": 0.034776860161454634,
+          "psnr": 29.174192619242106,
+          "ssim": 0.9740498328683875
         },
-        "runtime_ms": 0.6498000584542751,
+        "runtime_ms": 0.9230999276041985,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2062,11 +2058,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.03954693456674348,
-          "psnr": 28.057743493563116,
-          "ssim": 0.9727347852706757
+          "rmse": 0.04514321758939025,
+          "psnr": 26.908149795055806,
+          "ssim": 0.9654351269233842
         },
-        "runtime_ms": 12.548699975013733,
+        "runtime_ms": 19.14349989965558,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2075,13 +2071,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.03921157723494637,
-          "psnr": 28.131713768299672,
-          "ssim": 0.9763119769684455
+          "rmse": 0.04514321758939025,
+          "psnr": 26.908149795055806,
+          "ssim": 0.9654351269233842
         },
-        "runtime_ms": 9.169199969619513,
+        "runtime_ms": 14.74629994481802,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2113,11 +2109,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5040828633962582,
-          "psnr": 5.949961328322706,
-          "ssim": 0.21567699487951456
+          "rmse": 0.6883215269606099,
+          "psnr": 3.244172957203414,
+          "ssim": 0.005191570054611296
         },
-        "runtime_ms": 0.7789999945089221,
+        "runtime_ms": 1.001400058157742,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -2132,11 +2128,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05402093319039049,
-          "psnr": 25.34875835634544,
-          "ssim": 0.9070206167321315
+          "rmse": 0.05321092134017174,
+          "psnr": 25.479984425155845,
+          "ssim": 0.8964846635434207
         },
-        "runtime_ms": 0.5338999908417463,
+        "runtime_ms": 0.8261000039055943,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2147,11 +2143,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04462525332241177,
-          "psnr": 27.00838611060865,
-          "ssim": 0.9523084233350666
+          "rmse": 0.03658906038979672,
+          "psnr": 28.732974861793394,
+          "ssim": 0.9537411476044989
         },
-        "runtime_ms": 0.6269000004976988,
+        "runtime_ms": 0.6077999714761972,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2162,11 +2158,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.039861112665469066,
-          "psnr": 27.989011655244944,
-          "ssim": 0.9727973744794538
+          "rmse": 0.0315474402110166,
+          "psnr": 30.02071748106343,
+          "ssim": 0.9745277364378063
         },
-        "runtime_ms": 1.1409000726416707,
+        "runtime_ms": 0.9700999362394214,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2177,11 +2173,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.039861112665469066,
-          "psnr": 27.989011655244944,
-          "ssim": 0.9727973744794538
+          "rmse": 0.0315474402110166,
+          "psnr": 30.02071748106343,
+          "ssim": 0.9745277364378063
         },
-        "runtime_ms": 0.6997999735176563,
+        "runtime_ms": 0.7974000182002783,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2192,11 +2188,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.035501760559915475,
-          "psnr": 28.99500218819533,
-          "ssim": 0.9746159195183288
+          "rmse": 0.04229409744036875,
+          "psnr": 27.47440476973129,
+          "ssim": 0.9669252138630288
         },
-        "runtime_ms": 12.677600025199354,
+        "runtime_ms": 16.309100086800754,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2205,13 +2201,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.03435927790410478,
-          "psnr": 29.279119437885765,
-          "ssim": 0.9787084521111945
+          "rmse": 0.04229409744036875,
+          "psnr": 27.47440476973129,
+          "ssim": 0.9669252138630288
         },
-        "runtime_ms": 7.955600041896105,
+        "runtime_ms": 12.925999937579036,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2243,30 +2239,30 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5640624036328413,
-          "psnr": 4.973456925504,
-          "ssim": 0.13911579242085653
+          "rmse": 0.6768809531666955,
+          "psnr": 3.389754127893307,
+          "ssim": 0.016186571362155924
         },
-        "runtime_ms": 0.9978000307455659,
+        "runtime_ms": 0.8300000336021185,
         "readability": {
-          "segmented_crops": 0,
+          "segmented_crops": 1,
           "expected_chars": 10,
-          "segmentation_status": "failed_empty"
+          "segmentation_status": "under_segmented_merging"
         },
         "failures": [
           "severe_noise_amplification",
           "ringing_or_gradient_explosion",
-          "failed_segmentation"
+          "character_merging"
         ]
       },
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05560467164287519,
-          "psnr": 25.097774390124417,
-          "ssim": 0.9005254583362179
+          "rmse": 0.05325883515994586,
+          "psnr": 25.472166727577278,
+          "ssim": 0.8885609164939569
         },
-        "runtime_ms": 0.6340000545606017,
+        "runtime_ms": 0.5174999823793769,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2277,11 +2273,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04661388174122831,
-          "psnr": 26.629694599318277,
-          "ssim": 0.9467607736177585
+          "rmse": 0.037774663286785186,
+          "psnr": 28.455987963123764,
+          "ssim": 0.9478803857644711
         },
-        "runtime_ms": 0.46719994861632586,
+        "runtime_ms": 0.506600015796721,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2292,11 +2288,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.04245287966762192,
-          "psnr": 27.44185690635546,
-          "ssim": 0.9683688104109325
+          "rmse": 0.033444037164361264,
+          "psnr": 29.513626052665614,
+          "ssim": 0.9704378650386363
         },
-        "runtime_ms": 0.6889000069350004,
+        "runtime_ms": 0.7372999098151922,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2307,11 +2303,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.04245287966762192,
-          "psnr": 27.44185690635546,
-          "ssim": 0.9683688104109325
+          "rmse": 0.033444037164361264,
+          "psnr": 29.513626052665614,
+          "ssim": 0.9704378650386363
         },
-        "runtime_ms": 0.736700021661818,
+        "runtime_ms": 0.6900000153109431,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2322,11 +2318,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.035336734907979055,
-          "psnr": 29.0354716302338,
-          "ssim": 0.9718612513376937
+          "rmse": 0.0416558717508511,
+          "psnr": 27.60647544852524,
+          "ssim": 0.9640061264867322
         },
-        "runtime_ms": 14.818100025877357,
+        "runtime_ms": 20.405599963851273,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2335,13 +2331,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.03459885091757164,
-          "psnr": 29.218766491453575,
-          "ssim": 0.9763952033380616
+          "rmse": 0.0416558717508511,
+          "psnr": 27.60647544852524,
+          "ssim": 0.9640061264867322
         },
-        "runtime_ms": 9.381699957884848,
+        "runtime_ms": 14.634500024840236,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2373,11 +2369,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.5557530847216269,
-          "psnr": 5.10236236119436,
-          "ssim": 0.12915101203650015
+          "rmse": 0.6913760375998793,
+          "psnr": 3.2057135348796755,
+          "ssim": 0.007642237899518066
         },
-        "runtime_ms": 0.7917999755591154,
+        "runtime_ms": 1.1835999321192503,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -2392,11 +2388,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.05277082531541231,
-          "psnr": 25.55212227142189,
-          "ssim": 0.8982816699313723
+          "rmse": 0.05347109117961866,
+          "psnr": 25.437619064037037,
+          "ssim": 0.8823081125607192
         },
-        "runtime_ms": 0.6579000037163496,
+        "runtime_ms": 1.8803999992087483,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2407,11 +2403,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.044078619982533575,
-          "psnr": 27.11544021749589,
-          "ssim": 0.9417521790711713
+          "rmse": 0.036733499896969446,
+          "psnr": 28.698753818867008,
+          "ssim": 0.9421316738429079
         },
-        "runtime_ms": 0.4870999837294221,
+        "runtime_ms": 0.573999946936965,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2422,11 +2418,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.03951414466043427,
-          "psnr": 28.0649482908302,
-          "ssim": 0.9644893735299982
+          "rmse": 0.03182377807388972,
+          "psnr": 29.944965256050125,
+          "ssim": 0.9660403423280302
         },
-        "runtime_ms": 0.748799997381866,
+        "runtime_ms": 0.9458999847993255,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2437,11 +2433,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.03951414466043427,
-          "psnr": 28.0649482908302,
-          "ssim": 0.9644893735299982
+          "rmse": 0.03182377807388972,
+          "psnr": 29.944965256050125,
+          "ssim": 0.9660403423280302
         },
-        "runtime_ms": 0.6605000235140324,
+        "runtime_ms": 0.7455999730154872,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2452,11 +2448,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.03615226534999626,
-          "psnr": 28.837289680706697,
-          "ssim": 0.9670406609758512
+          "rmse": 0.043039407368704465,
+          "psnr": 27.322674346402778,
+          "ssim": 0.9601298578151147
         },
-        "runtime_ms": 12.597499997355044,
+        "runtime_ms": 16.28730003722012,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2465,13 +2461,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.03512871608187523,
-          "psnr": 29.08675445861238,
-          "ssim": 0.9724926567686447
+          "rmse": 0.043039407368704465,
+          "psnr": 27.322674346402778,
+          "ssim": 0.9601298578151147
         },
-        "runtime_ms": 8.667199988849461,
+        "runtime_ms": 15.792099991813302,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2503,11 +2499,11 @@
       "inverse_deployable": {
         "param": 1e-12,
         "metrics": {
-          "rmse": 0.6294227674342164,
-          "psnr": 4.0211510374100445,
-          "ssim": 0.0666389915974051
+          "rmse": 0.6639168168573213,
+          "psnr": 3.5577266127269263,
+          "ssim": 0.035259597308004896
         },
-        "runtime_ms": 0.799100031144917,
+        "runtime_ms": 1.0037999600172043,
         "readability": {
           "segmented_crops": 0,
           "expected_chars": 10,
@@ -2522,11 +2518,11 @@
       "wiener_deployable": {
         "param": 0.0009990009990009992,
         "metrics": {
-          "rmse": 0.057974091502987525,
-          "psnr": 24.735320967065846,
-          "ssim": 0.9174208231233493
+          "rmse": 0.056200679380489914,
+          "psnr": 25.005168688827133,
+          "ssim": 0.9078771079106341
         },
-        "runtime_ms": 0.9596999734640121,
+        "runtime_ms": 0.7339000003412366,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2537,11 +2533,11 @@
       "wiener_oracle": {
         "best_param": 0.01,
         "metrics": {
-          "rmse": 0.04864402930291864,
-          "psnr": 26.25940917160319,
-          "ssim": 0.9573422198874977
+          "rmse": 0.03936689124806049,
+          "psnr": 28.097377590464085,
+          "ssim": 0.9596589910498637
         },
-        "runtime_ms": 0.4726999904960394,
+        "runtime_ms": 0.6713999900966883,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2552,11 +2548,11 @@
       "cls_deployable": {
         "param": 0.001,
         "metrics": {
-          "rmse": 0.045337723341137,
-          "psnr": 26.87080583999331,
-          "ssim": 0.9732857088363319
+          "rmse": 0.03617337864551411,
+          "psnr": 28.83221851231213,
+          "ssim": 0.9758946810568795
         },
-        "runtime_ms": 0.6848999764770269,
+        "runtime_ms": 0.9525999194011092,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2567,11 +2563,11 @@
       "cls_oracle": {
         "best_param": 0.001,
         "metrics": {
-          "rmse": 0.045337723341137,
-          "psnr": 26.87080583999331,
-          "ssim": 0.9732857088363319
+          "rmse": 0.03617337864551411,
+          "psnr": 28.83221851231213,
+          "ssim": 0.9758946810568795
         },
-        "runtime_ms": 0.6831999635323882,
+        "runtime_ms": 0.8546999888494611,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2582,11 +2578,11 @@
       "richardson_lucy_deployable": {
         "param": 30,
         "metrics": {
-          "rmse": 0.0372885986472191,
-          "psnr": 28.56847875337765,
-          "ssim": 0.9783781379611853
+          "rmse": 0.042796993705451015,
+          "psnr": 27.371734742628785,
+          "ssim": 0.9731684690090452
         },
-        "runtime_ms": 15.45319997239858,
+        "runtime_ms": 16.63399999961257,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
@@ -2595,13 +2591,13 @@
         "failures": []
       },
       "richardson_lucy_oracle": {
-        "best_param": 20,
+        "best_param": 30,
         "metrics": {
-          "rmse": 0.03621528267963184,
-          "psnr": 28.822162410991044,
-          "ssim": 0.9817967970991949
+          "rmse": 0.042796993705451015,
+          "psnr": 27.371734742628785,
+          "ssim": 0.9731684690090452
         },
-        "runtime_ms": 8.922599954530597,
+        "runtime_ms": 17.52920006401837,
         "readability": {
           "segmented_crops": 10,
           "expected_chars": 10,
