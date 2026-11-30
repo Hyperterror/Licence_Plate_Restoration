@@ -806,3 +806,17 @@ interquartile range in brackets.
   were measured with 17–20 parallel workers.
 
 Table: `experiments/results/ocr/benchmark_v2/runtime_single_process.csv`.
+
+## Status of the final-phase items (2026-12-01)
+
+| Item | Status | Notes |
+|---|---|---|
+| 1. TV deconvolution | Done | Full grid and 300 captured plates. |
+| 2. L0 text deblurring (Pan et al. 2014) | Done | Working before the 2 PM cut-off, so not parked. Two pilots failed on kernel centring and were fixed before the full run. |
+| 3. Plate-border blur estimation | Done | Full grid and captured plates. On the captured plates it cannot work: their border is padding added after capture. |
+| 4. Human legibility study | Done (materials only) | Prepared, by design not run. No human numbers exist. |
+| 5. Demo | Done | Headless path tested. The interactive window was exercised only under a non-interactive matplotlib backend. |
+
+No item was parked. Raw per-record outputs of the new runs are not in git: `tv/`, `l0/` and
+`border/` results CSVs, the L0 kernels and the archived failed pilots. They are in the Drive
+archive (`ujwal_results_full.tar.gz`).
