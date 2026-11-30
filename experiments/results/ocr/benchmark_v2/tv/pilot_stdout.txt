@@ -1,0 +1,14 @@
+71 plates, 568 rows; 0 records done, 23352 to run in 568 rows
+  50/568 rows, 31 s
+  100/568 rows, 59 s
+  150/568 rows, 89 s
+  200/568 rows, 119 s
+  250/568 rows, 150 s
+  300/568 rows, 185 s
+  350/568 rows, 221 s
+  400/568 rows, 256 s
+  450/568 rows, 293 s
+  500/568 rows, 330 s
+  550/568 rows, 361 s
+  568/568 rows, 366 s
+done: 568 rows in 366 s

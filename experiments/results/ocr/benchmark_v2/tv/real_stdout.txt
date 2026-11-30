@@ -1,0 +1,7 @@
+300 plates, 300 rows; 6300 records done, 31500 to run in 250 rows
+  50/250 rows, 715 s
+  100/250 rows, 1410 s
+  150/250 rows, 2159 s
+  200/250 rows, 2941 s
+  250/250 rows, 3653 s
+done: 250 rows in 3653 s
