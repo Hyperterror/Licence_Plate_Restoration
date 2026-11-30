@@ -1,8 +1,34 @@
 {
-  "rows_run": 0,
-  "records_run": 0,
-  "wall_s": 0.25276899989694357,
+  "rows_run": 8400,
+  "records_run": 273264,
+  "wall_s": 3073,
   "workers": 20,
   "x2_kernel": "stored",
-  "seed_from": null
+  "seed_from": null,
+  "note": "Final grid run (x1 + x2, centred x2 kernels after PR #2), finished 2026-11-30T16:16 IST. 368800 records were reused from earlier runs; 642064 grid records in total, 0 errors. Values taken from final_grid_stdout.txt; this file had been overwritten by a later no-op invocation (final_grid_noop_stdout.txt) and was restored by hand.",
+  "log": "final_grid_stdout.txt",
+  "captured_runs": [
+    {
+      "plates": 50,
+      "rows_run": 50,
+      "records_run": 400,
+      "records_reused": 1850,
+      "wall_s": 9,
+      "workers": 20,
+      "finished": "2026-11-30T16:19 IST",
+      "log": "final_real_stdout.txt",
+      "note": "Records added for the extended grids on the original 50 captured plates."
+    },
+    {
+      "plates": 300,
+      "rows_run": 250,
+      "records_run": 11250,
+      "records_reused": 2250,
+      "wall_s": 118,
+      "workers": 20,
+      "finished": "2026-11-30T18:04 IST",
+      "log": "c300_real_stdout.txt",
+      "note": "Final captured run: the original 50 plus 250 new ccpd_blur plates (seed 20261130, none skipped); 13500 captured records in total. Same values as run_info_real.json."
+    }
+  ]
 }
