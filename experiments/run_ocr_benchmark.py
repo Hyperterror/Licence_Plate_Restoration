@@ -81,6 +81,7 @@ from experiments.run_stage8_benchmark import ORACLE_SEARCH_GRIDS, get_deployable
 from experiments.splits import load_splits
 from experiments.stage8_utils import compute_interior_psnr, compute_interior_ssim
 from license_plate_restoration.degradation import downsample
+from experiments.real_plates import real_images, real_manifest
 from license_plate_restoration.ocr import config_for, read_line
 from license_plate_restoration.psf_estimation import estimate_motion_psf
 from license_plate_restoration.restoration import (
@@ -161,7 +162,7 @@ def _init() -> None:
     _ARCHIVE = np.load(DEGRADED / "degraded.npz")
     plates = np.load(PLATES)
     _CLEAN = {"synthetic": plates["synthetic_imgs"], "ccpd_base": plates["base_imgs"],
-              "ccpd_blur": plates["blur_imgs"]}
+              "ccpd_blur": plates["blur_imgs"], "ccpd_blur_real": real_images()}
 
 
 def deployable_params(bsnr: float) -> dict[str, float]:
@@ -206,7 +207,7 @@ def process_row(row: dict) -> list[dict]:
     key, source, factor = row["key"], row["source"], int(row["downsample_factor"])
     idx = int(row["plate_id"].rsplit("_", 1)[1])
     real = source == "ccpd_blur_real"
-    image = _CLEAN["ccpd_blur"][idx] if real else _ARCHIVE[f"{key}_img"]
+    image = _CLEAN["ccpd_blur_real"][idx] if real else _ARCHIVE[f"{key}_img"]
     truth = normalize_text(row["true_text"])
     reference = None
     if source not in ("ccpd_blur", "ccpd_blur_real"):
@@ -336,14 +337,13 @@ def seed_results(old: Path, new: Path, keys: set[str]) -> int:
 
 
 def real_blur_rows(splits: pd.DataFrame) -> pd.DataFrame:
-    """The 50 captured ccpd_blur plates as benchmark rows (factor 1, no BSNR)."""
-    plates = np.load(PLATES)
-    rows = [{"key": f"ccpd_blur_{i:04d}_real", "plate_id": f"ccpd_blur_{i:04d}",
-             "source": "ccpd_blur_real", "blur_length": -1, "angle": np.nan,
-             "defocus_radius": -1, "bsnr_db": np.nan, "downsample_factor": 1,
-             "true_text": t} for i, t in enumerate(plates["blur_text"])]
-    df = pd.DataFrame(rows)
-    return df.merge(splits[["plate_id", "split"]], on="plate_id")
+    """The captured ccpd_blur plates as benchmark rows (factor 1, no BSNR): the
+    50 in ``plates.npz``, or the extended set of ``experiments.real_plates``."""
+    m = real_manifest(splits)
+    return pd.DataFrame({"key": m.plate_id + "_real", "plate_id": m.plate_id,
+                         "source": "ccpd_blur_real", "blur_length": -1, "angle": np.nan,
+                         "defocus_radius": -1, "bsnr_db": np.nan, "downsample_factor": 1,
+                         "true_text": m.true_text, "split": m.split})
 
 
 def pick_pilot(splits: pd.DataFrame, n_test: int, seed: int = 0) -> list[str]:
