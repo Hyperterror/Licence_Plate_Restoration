@@ -26,3 +26,8 @@ def test_run_case_captured_and_params() -> None:
     assert params["cls"] == 1.0                         # frozen disc-kernel CLS choice
     syn = choose_params("synthetic", 8, 0.0, 30.0, "true")
     assert set(METHODS) <= set(syn)
+    if "tv" in METHODS:                                 # every TV code must decode
+        from license_plate_restoration.tv_deconv import decode_tv
+        for p in (params, syn, choose_params("captured", 0, 0.0, 30.0, "estimated")):
+            decode_tv(p["tv"])
+        assert decode_tv(params["tv"]) == (0.01, 10)    # captured disc-kernel TV choice

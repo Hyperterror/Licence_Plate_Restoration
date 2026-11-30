@@ -55,7 +55,7 @@ FALLBACK = {"inverse": 0.1, "wiener": 0.01, "cls": 0.01, "rl": 30.0, "unsharp": 
 SOURCES = ("synthetic", "ccpd_base", "captured")
 
 try:                                         # Item 1, when merged
-    from license_plate_restoration.tv_deconv import decode_tv, tv_filter
+    from license_plate_restoration.tv_deconv import decode_tv, encode_tv, tv_filter
     METHODS = (*METHODS, "tv")
 except ImportError:                          # pragma: no cover - depends on the branch
     tv_filter = None
@@ -117,6 +117,16 @@ def choose_params(source: str, length: int, radius: float, bsnr: float,
             d = d[d.selgroup.isin([group, "motion" if length > 0 else "non_motion"])]
             if len(d) and d.acc_best.notna().any():
                 out[m] = float(d.acc_best.dropna().iloc[0])
+    if "tv" in METHODS and source == "captured":
+        cap = V2 / "tv" / "analysis" / "captured_tv.csv"
+        if cap.exists():                         # the captured-plate TV choices
+            c = pd.read_csv(cap)
+            arm = ("disc kernel" if kernel == "disk" else "motion estimate, in-domain")
+            row = c[c.arm.str.startswith(arm)]
+            if len(row):
+                bits = dict(b.strip().split("=") for b in row.choice.iloc[0].split(",")
+                            if "=" in b and not b.strip().startswith("R"))
+                out["tv"] = encode_tv(float(bits["lambda"]), int(bits["k"]))
     if "tv" in METHODS:
         tv_sel = V2 / "tv" / "analysis" / "selected_parameters_tv.csv"
         if tv_sel.exists() and source != "captured":
@@ -126,7 +136,7 @@ def choose_params(source: str, length: int, radius: float, bsnr: float,
                   & (s.psf_mode == ("oracle" if kernel == "true" else "blind"))]
             if len(d):
                 out["tv"] = float(d.acc_best.iloc[0])
-        out.setdefault("tv", 3010.0)          # code: 30 iterations, lambda 3e-3
+        out.setdefault("tv", encode_tv(3e-3, 30))
     for m, v in FALLBACK.items():
         out.setdefault(m, v)
     return out
