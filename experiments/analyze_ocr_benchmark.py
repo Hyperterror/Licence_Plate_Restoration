@@ -618,7 +618,9 @@ def real_blur_tables(real: pd.DataFrame, res: pd.DataFrame) -> tuple[pd.DataFram
     choices = pd.DataFrame(choices)
 
     rows = []
-    for subset, d in (("all 50", real), ("test 35", real[real.split == "test"])):
+    test = real[real.split == "test"]
+    for subset, d in ((f"all {real.plate_id.nunique()}", real),
+                      (f"test {test.plate_id.nunique()}", test)):
         deg = d[d.method == "degraded"]
         deg_acc = deg.groupby("plate_id").char_acc.mean()
         deg_sil = deg.assign(s=deg.outcome_line == "silent").groupby("plate_id").s.mean()

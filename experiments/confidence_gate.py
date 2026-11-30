@@ -181,7 +181,9 @@ def real_gate(real: pd.DataFrame, choices: pd.DataFrame, thr: pd.DataFrame) -> p
                  & np.isclose(real.param_value, v, rtol=1e-9, atol=0)].set_index("key")
         for r in t_base[t_base.method == method].itertuples():
             fb = deg if r.fallback == "unrestored" else uns
-            for subset, keys in (("all 50", m.index), ("test 35", m.index[m.split == "test"])):
+            test_keys = m.index[m.split == "test"]
+            for subset, keys in ((f"all {m.plate_id.nunique()}", m.index),
+                                 (f"test {m.loc[test_keys].plate_id.nunique()}", test_keys)):
                 d = m.loc[keys]
                 conf = pd.to_numeric(d.est_confidence, errors="coerce")
                 f_acc = fb.loc[keys].char_acc.astype(float)
