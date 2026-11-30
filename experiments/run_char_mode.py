@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 
 from experiments.kernels import oracle_psf
+from experiments.real_plates import real_images
 from experiments.run_ocr_benchmark import _restore
 from license_plate_restoration.degradation import downsample
 from license_plate_restoration.ocr import read_by_characters
@@ -60,6 +61,7 @@ def _init() -> None:
     global _ARCHIVE, _PLATES
     _ARCHIVE = np.load(DEGRADED / "degraded.npz")
     _PLATES = dict(np.load(PLATES))
+    _PLATES["real_imgs"] = real_images()
 
 
 def _clean(plate_id: str) -> np.ndarray:
@@ -90,7 +92,7 @@ def process_key(job: dict) -> list[dict]:
         image = _clean(job["plate_id"])
         image = downsample(image, factor) if factor > 1 else image
     elif source == "ccpd_blur_real":
-        image = _clean(job["plate_id"])
+        image = _PLATES["real_imgs"][int(job["plate_id"].rsplit("_", 1)[1])]
     else:
         image = _ARCHIVE[f"{key}_img"]
     blind = None
