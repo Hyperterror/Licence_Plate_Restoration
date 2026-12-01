@@ -348,6 +348,10 @@ superseded runs.
 13. **Any statement about human legibility.** The human study (Item 4) is prepared but has not been
     run. There are no human numbers. The OCR accuracies of the 90 study images describe only those
     images; they are not a new benchmark result.
+14. **"All of the captured disc-TV gain (+8.5 pts) is deblurring."** TV with a 1 × 1 delta kernel,
+    i.e. pure TV denoising, already gains +3.7 [0.9, 6.6] pts on the captured test plates. Only the
+    difference, disc-TV − delta-TV = +4.8 [1.8, 7.9], can be credited to the disc kernel. Even
+    that does not identify a defocus radius (claim 7).
 
 ---
 
@@ -806,6 +810,47 @@ interquartile range in brackets.
   were measured with 17–20 parallel workers.
 
 Table: `experiments/results/ocr/benchmark_v2/runtime_single_process.csv`.
+
+## Item 1 addendum: TV smoothing control on the captured plates
+
+**Question.** Is the disc-kernel TV gain on the captured plates (+8.5, Item 1) deblurring, or is it
+the smoothing that any TV-regularised method gives? Item 3 showed that CLS with a delta kernel
+(pure smoothing) already gains +3.7.
+
+**Control.** TV with a **1 × 1 delta kernel** (`psf_mode = "delta"`): the same ADMM, λ grid and
+iteration grid as Item 1, so it is pure TV denoising with no deblurring.
+- Run on all 300 captured plates: 6,300 records, 0 errors, after a 50-plate pilot.
+- The parameter is chosen on the 90 captured tuning plates, as for disc-TV.
+- Disc-TV chooses among 5 radii × 21 parameters, delta-TV among 21 parameters.
+- Numbers are on the 210 captured test plates; unrestored accuracy is 34.8%.
+
+| Arm | Choice (captured tune) | Accuracy [CI] | vs unrestored | Disc-TV − this (paired) | Silent change vs unrestored |
+|---|---|---|---|---|---|
+| **Disc-TV** (Item 1) | R = 4, λ = 0.01, k = 10 | 43.3 [39.1, 47.3] | **+8.5 [5.4, 11.8]** | — | +0.5 [−4.8, 6.2] |
+| **Delta-TV** (TV denoising) | λ = 0.03, k = 10 | 38.6 [34.0, 43.1] | +3.7 [0.9, 6.6] | **+4.8 [1.8, 7.9]** | 0.0 [−4.8, 4.3] |
+| Delta-TV, parameter best on test (optimistic bound) | λ = 0.01, k = 10 | 40.0 [35.3, 44.3] | +5.2 [2.7, 7.5] | +3.3 [0.6, 6.4] | −3.8 [−8.1, 0.5] |
+| Delta-CLS (Item 3, border kernel) | λ = 0.3 | 38.6 [34.0, 42.5] | +3.7 [1.7, 5.6] | +4.8 [1.9, 7.9] | +1.4 [−2.9, 5.2] |
+
+- **Delta-TV against delta-CLS:** 0.0 [−2.6, 2.7]. The plate means are equal by coincidence
+  (81.0 / 210 each). The two methods differ on 104 of the 210 plates.
+- **The delta-CLS kernel** is the border estimate. It is a delta on 209 of the 210 test plates and
+  a non-delta kernel on 1.
+- **Delta-TV across the grid:** accuracy rises with λ up to λ = 0.01–0.03 (test 38.6–40.0% at
+  k = 10) and falls at λ = 0.1 (26–29%). See `captured_tv_delta_by_param.csv`.
+
+**Takeaway.**
+- **Disc-TV clearly beats TV denoising** on the captured plates: +4.8 [1.8, 7.9] pts. It still
+  wins by +3.3 [0.6, 6.4] when the delta arm is given its best parameter on the test plates.
+- So the disc kernel adds something beyond smoothing. But **about 3.7 of the 8.5 pts are matched by
+  smoothing alone** (TV or CLS), and the remaining gain still does not identify a radius (claim 7).
+- The +8.5 should therefore be reported as **"+4.8 beyond TV denoising"** (claim 14).
+
+**Tables:**
+- `experiments/results/ocr/benchmark_v2/tv/analysis/captured_tv_delta.csv`
+- `experiments/results/ocr/benchmark_v2/tv/analysis/captured_tv_delta_by_param.csv`
+
+Script: `experiments/analyze_tv_delta.py`. Raw records (`tv/results_tv_real_delta.csv`) are in the
+Drive archive.
 
 ## Status of the final-phase items (2026-12-01)
 
