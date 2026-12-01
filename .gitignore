@@ -55,3 +55,4 @@ experiments/results/ocr/benchmark_v2/l0_pilot_*/
 experiments/results/ocr/benchmark_v2/border/results_border.csv
 experiments/results/ocr/benchmark_v2/border/results_border_real.csv
 experiments/results/ocr/benchmark_v2/border_pilot_*/
+experiments/results/ocr/benchmark_v2/tv/results_tv_real_delta.csv
