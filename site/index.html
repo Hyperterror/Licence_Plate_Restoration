@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licence Plate Restoration</title>
+<meta name="description" content="Classical restoration of blurred licence plates, judged by whether OCR can read them: CS7.404 Digital Image Processing, Monsoon 2026.">
+<script>document.documentElement.classList.add("js");</script>
+<style>
+:root {
+  --bg: #fbfbfa; --surface: #ffffff; --fg: #1b1d21; --muted: #5d636c; --rule: #e2e3e1;
+  --accent: #2b5c94; --accent-soft: #e9f0f8; --code-bg: #f2f3f1;
+  --correct: #1d6f47; --honest: #4c5d75; --silent: #a8401a;
+  --measure: 70ch; --wide: 1000px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141619; --surface: #1b1e22; --fg: #e6e7e8; --muted: #a2a8b0; --rule: #2e3237;
+    --accent: #8db6e8; --accent-soft: #1d2a3a; --code-bg: #20242a;
+    --correct: #6cc79b; --honest: #a9b7cb; --silent: #f0946b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141619; --surface: #1b1e22; --fg: #e6e7e8; --muted: #a2a8b0; --rule: #2e3237;
+  --accent: #8db6e8; --accent-soft: #1d2a3a; --code-bg: #20242a;
+  --correct: #6cc79b; --honest: #a9b7cb; --silent: #f0946b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+code, pre, kbd { font-family: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; font-size: 0.88em; }
+code { background: var(--code-bg); padding: 0.1em 0.3em; border-radius: 3px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); padding: 0.9rem 1rem; border-radius: 6px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; padding: 0; overflow-wrap: normal; }
+
+/* nav */
+.topnav {
+  position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule);
+}
+.topnav ul {
+  display: flex; gap: 1.25rem; margin: 0 auto; padding: 0.55rem 16px; list-style: none;
+  max-width: var(--wide); overflow-x: auto; white-space: nowrap; font-size: 0.9rem;
+  scrollbar-width: none;
+}
+.topnav ul::-webkit-scrollbar { display: none; }
+.topnav a { color: var(--muted); text-decoration: none; }
+.topnav a:hover, .topnav a[aria-current="true"] { color: var(--fg); }
+.topnav .brand { color: var(--fg); font-weight: 600; }
+
+/* layout */
+main, footer { max-width: var(--wide); margin: 0 auto; padding: 0 16px; }
+section { padding: 2.6rem 0 0.5rem; border-top: 1px solid var(--rule); scroll-margin-top: 3rem; }
+section:first-of-type { border-top: 0; }
+.prose > *, .prose-block { max-width: var(--measure); }
+h1 { font-size: 2.1rem; line-height: 1.2; margin: 2.6rem 0 0.4rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; margin: 0 0 0.8rem; letter-spacing: -0.005em; }
+h3 { font-size: 1.12rem; margin: 2rem 0 0.5rem; }
+h4 { font-size: 1rem; margin: 1.4rem 0 0.3rem; }
+p { margin: 0 0 0.9rem; }
+.subtitle { font-size: 1.15rem; color: var(--muted); margin: 0 0 1rem; }
+.byline { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.4rem; }
+.byline span + span::before { content: " · "; }
+.muted { color: var(--muted); }
+.small { font-size: 0.9rem; }
+ul.tight { padding-left: 1.2rem; margin: 0 0 1rem; }
+ul.tight li { margin: 0.2rem 0; }
+
+/* figures */
+figure { margin: 1.2rem 0 1.6rem; }
+figure img, .img { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+a.full { display: block; }
+figcaption { color: var(--muted); font-size: 0.86rem; line-height: 1.45; margin-top: 0.45rem; max-width: var(--measure); }
+.paper { background: #fff; padding: 6px; border-radius: 6px; border: 1px solid var(--rule); }
+.pixel { image-rendering: pixelated; }
+.row { display: grid; gap: 0.8rem; align-items: start; }
+.row figure { margin: 0; }
+.row > *, .stage > *, .compare, .tabpanel, figure { min-width: 0; }
+img { max-width: 100%; height: auto; }
+.row figcaption { margin-top: 0.3rem; }
+.row-6 { grid-template-columns: 1fr 1fr; }
+.row-6 .kern img { max-width: 110px; }
+.row-5 { grid-template-columns: repeat(5, 1fr); }
+.row-4 { grid-template-columns: repeat(4, 1fr); }
+.row-3 { grid-template-columns: repeat(3, 1fr); }
+.row-2 { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 760px) { .row-6 { grid-template-columns: 2fr 1fr 1fr 2fr 2fr 2fr; } .row-6 .kern img { max-width: 96px; } }
+@media (max-width: 620px) {
+  .row-4 { grid-template-columns: 1fr 1fr; }
+  .row-3, .row-2 { grid-template-columns: 1fr; }
+  .row-5 { grid-template-columns: repeat(3, 1fr); }
+  h1 { font-size: 1.7rem; }
+  body { font-size: 16px; }
+}
+.kern img { width: 100%; max-width: 160px; }
+
+/* equations */
+.eq { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, serif; font-size: 1.12rem;
+  background: var(--accent-soft); border-radius: 6px; padding: 0.55rem 0.9rem; margin: 0.6rem 0 1rem;
+  max-width: var(--measure); overflow-x: auto; white-space: nowrap; }
+
+/* panels */
+.panel { border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; padding: 1rem 1.2rem; margin: 1rem 0 1.4rem; max-width: var(--measure); }
+.panel h3, .panel h4 { margin-top: 0; }
+.panel ul { margin: 0; padding-left: 1.2rem; }
+.panel li { margin: 0.35rem 0; }
+.callout { border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1rem; margin: 1rem 0; max-width: var(--measure); }
+
+/* tables */
+.table-wrap { overflow-x: auto; margin: 0.8rem 0 1.4rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); width: fit-content; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+caption { caption-side: bottom; text-align: left; color: var(--muted); font-size: 0.82rem; padding: 0.5rem 0.75rem; }
+th, td { padding: 0.42rem 0.65rem; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; vertical-align: top; }
+th { font-weight: 600; background: var(--accent-soft); }
+th:first-child, td:first-child, td.l, th.l { text-align: left; }
+td:first-child { white-space: normal; min-width: 9rem; }
+table.wrap td { white-space: normal; }
+tbody tr:last-child td { border-bottom: 0; }
+td b { font-weight: 700; }
+
+/* outcome labels */
+.lbl { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; }
+.lbl.correct { color: var(--correct); } .lbl.honest { color: var(--honest); } .lbl.silent { color: var(--silent); }
+
+/* before / after slider: without JS the two images sit side by side */
+.compare { margin: 1.2rem 0 1.6rem; max-width: 760px; }
+.compare .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.compare .pair img { width: 100%; }
+.compare .tag { font-size: 0.8rem; color: var(--muted); }
+.compare input { display: none; }
+.js .compare .pair { display: block; position: relative; --pos: 50%; }
+.js .compare .pair > .before img { display: block; }
+.js .compare .pair > .after { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.js .compare .pair .tag { position: absolute; top: 6px; background: rgba(0,0,0,0.62); color: #fff; padding: 0 6px; border-radius: 3px; }
+.js .compare .pair > .before .tag { right: 6px; }
+.js .compare .pair > .after .tag { left: 6px; }
+.js .compare .handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.35); pointer-events: none; }
+.js .compare input { display: block; width: 100%; margin: 0.6rem 0 0; accent-color: var(--accent); }
+.compare .handle { display: none; }
+.js .compare .handle { display: block; }
+
+/* pipeline */
+.pipe-svg { width: 100%; height: auto; display: block; margin: 0.6rem 0; }
+.pipe-svg .node rect { fill: var(--surface); stroke: var(--rule); stroke-width: 1.5; }
+.pipe-svg .node text { fill: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.pipe-svg .node .sub { fill: var(--muted); }
+.pipe-svg .node .num { fill: var(--accent); font-weight: 700; }
+.pipe-svg .node:hover rect, .pipe-svg .node:focus rect { stroke: var(--accent); }
+.pipe-svg .node.active rect { stroke: var(--accent); stroke-width: 2.5; fill: var(--accent-soft); }
+.pipe-svg .node:focus { outline: none; }
+.pipe-svg .node:focus-visible rect { stroke: var(--accent); stroke-width: 3; }
+.pipe-svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.pipe-svg .arrowhead { fill: var(--muted); }
+.pipe-narrow { display: none; }
+@media (max-width: 620px) { .pipe-wide { display: none; } .pipe-narrow { display: block; } }
+.stages { list-style: none; padding: 0; margin: 0; }
+.stage { border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; padding: 1rem 1.2rem; margin: 0 0 0.8rem; display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .stage { grid-template-columns: 1.1fr 1fr; align-items: center; } }
+.stage h3 { margin: 0 0 0.4rem; font-size: 1.02rem; }
+.stage p { margin: 0; font-size: 0.95rem; }
+.stage img { width: 100%; }
+.js .stage { display: none; }
+.js .stage.shown { display: grid; }
+.hint { display: none; }
+.js .hint { display: block; }
+
+/* tabs */
+.tabs [role="tablist"] { display: none; }
+.js .tabs [role="tablist"] { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.8rem; }
+.tabs [role="tab"] {
+  font: inherit; font-size: 0.9rem; padding: 0.3rem 0.8rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--fg);
+}
+.tabs [role="tab"][aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.tabpanel { border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); padding: 1rem; margin: 0 0 0.8rem; max-width: 760px; }
+.tabpanel h4 { margin: 0 0 0.6rem; }
+.tabpanel img { width: 100%; }
+.tabpanel dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; margin: 0.7rem 0 0; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.tabpanel dt { color: var(--muted); }
+.tabpanel dd { margin: 0; }
+.js .tabpanel[hidden] { display: none; }
+
+.takeaways { border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; padding: 1rem 1.3rem; margin: 0.4rem 0 1.6rem; }
+.takeaways h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.takeaways ul { margin: 0; padding-left: 1.2rem; }
+.takeaways li { margin: 0.4rem 0; max-width: var(--measure); }
+ol.claims { padding-left: 1.4rem; max-width: var(--measure); }
+ol.claims li { margin: 0.55rem 0; }
+footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1.2rem; padding-bottom: 2.5rem; color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Sections">
+  <ul>
+    <li><a class="brand" href="#top">Plate Restoration</a></li>
+    <li><a href="#question">Question</a></li>
+    <li><a href="#model">Model</a></li>
+    <li><a href="#pipeline">Pipeline</a></li>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#protocol">Protocol</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#limits">Limitations</a></li>
+    <li><a href="#reproduce">Reproduce</a></li>
+  </ul>
+</nav>
+
+<main id="top">
+<!-- 1 ---------------------------------------------------------------- -->
+<section class="prose" aria-labelledby="title">
+  <h1 id="title">Restoring blurred licence plates for OCR</h1>
+  <p class="subtitle">Classical deconvolution judged by whether a machine can read the result, not by how good it looks.</p>
+  <p class="byline"><span>Ishit Agarwal</span><span>Ashish Beniwal</span><span>S. Ujwal</span><br>CS7.404 Digital Image Processing, Monsoon 2026</p>
+  <p>We blur and add noise to licence plates with a known forward model, restore them with classical methods (inverse filter, Wiener, constrained least squares, Richardson–Lucy, total variation, unsharp masking), and read them with Tesseract. Every method is scored on character accuracy, and every wrong read is labelled honest or silent depending on how confident the OCR was. With the true blur kernel, deconvolution recovers most plates. The hard part is estimating the kernel: estimated kernels cost 10–38 points for the linear filters, add confident wrong reads, and on 300 really blurred captured plates no motion-kernel method significantly beats doing nothing.</p>
+</section>
+
+<!-- 2 ---------------------------------------------------------------- -->
+<section id="question" aria-labelledby="h-question">
+  <div class="prose">
+  <h2 id="h-question">The question: fidelity or legibility?</h2>
+  <p>Restoration is usually tuned for <em>fidelity</em>: PSNR or SSIM against the clean image. A licence-plate system needs <em>legibility</em>: the text must come out right. We ask three questions:</p>
+  <ul class="tight">
+    <li><strong>Q1.</strong> Is the PSNR-best parameter also the accuracy-best one?</li>
+    <li><strong>Q2.</strong> What does estimating the blur kernel cost, compared with knowing it?</li>
+    <li><strong>Q3.</strong> Does restoration create <em>silent failures</em>?</li>
+  </ul>
+  <p>A <strong>silent failure</strong> is a wrong read with confidence (c) ≥ 70: the OCR is wrong and raises no flag. An <strong>honest</strong> failure is wrong with c &lt; 70, so a system could ask for a human. Silent failures are the dangerous ones, and a sharper-looking image can produce more of them.</p>
+  </div>
+  <div class="row row-2">
+    <figure>
+      <img class="paper" src="img/restore_wiener.png" width="672" height="192" alt="Wiener-restored synthetic plate reading AS 12 BF 8688 that looks sharp and clean">
+      <figcaption>Looks sharp, read wrong. Plate <code>synthetic_0089</code> (test), 35 px motion smear (half-length 17, 35.9°), 30 dB, true kernel, Wiener K = 0.001 (frozen accuracy-best). Tesseract reads <code>AS12BF8683</code> for <code>AS12BF8688</code> with c = 95.6: <span class="lbl silent">silent</span></figcaption>
+    </figure>
+    <figure>
+      <img class="paper" src="img/silent_restored.png" width="512" height="184" alt="Captured CCPD plate after disc-kernel CLS restoration, still blurry">
+      <figcaption>A real case. Captured plate <code>ccpd_blur_0005</code> (test, true text <code>AFT775</code>), restored with a disc kernel R = 4 and CLS λ = 1 (the frozen disc-kernel choice). Read <code>RLT1TS</code> with c = 87.8: <span class="lbl silent">silent</span>. Unrestored, the same plate reads <code>RSTTTS</code> with c = 0.0: <span class="lbl honest">honest</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 3 ---------------------------------------------------------------- -->
+<section id="model" aria-labelledby="h-model">
+  <div class="prose">
+  <h2 id="h-model">Degradation model</h2>
+  <div class="eq" role="math" aria-label="g equals D sub s of h convolved with f, plus n">g = D<sub>s</sub>[ h ∗ f ] + n</div>
+  <p>A clean plate <em>f</em> is blurred by a point-spread function <em>h</em> (camera shake as a straight motion line, defocus as a disc, or both convolved), reduced in resolution by a factor <em>s</em> (block-averaging, ×1 or ×2), and corrupted by white Gaussian noise <em>n</em> at a set blurred-signal-to-noise ratio (BSNR). Restoration has to undo <em>h</em> while not amplifying <em>n</em>.</p>
+  <p><strong>Half-length convention.</strong> A motion kernel of half-length <em>L</em> smears each point over 2L + 1 pixels. Smear bands on this page (3–5 px, …, 33–43 px) are in smeared pixels, not <em>L</em>.</p>
+  </div>
+  <div class="row row-6">
+    <figure><img class="paper" src="img/deg_clean.png" width="336" height="96" alt="Clean synthetic plate CH 63 NG 3078"><figcaption>clean f</figcaption></figure>
+    <figure class="kern"><img class="pixel" src="img/deg_psf_motion.png" width="150" height="150" alt="Motion kernel: a diagonal line at 30 degrees"><figcaption>motion h, L = 8 (17 px), 30°</figcaption></figure>
+    <figure class="kern"><img class="pixel" src="img/deg_psf_defocus.png" width="150" height="150" alt="Defocus kernel: a small disc"><figcaption>defocus h, R = 2</figcaption></figure>
+    <figure><img class="paper" src="img/deg_blurred.png" width="336" height="96" alt="Plate blurred by the combined kernel"><figcaption>h ∗ f (motion ∗ disc)</figcaption></figure>
+    <figure><img class="paper pixel" src="img/deg_down.png" width="336" height="96" alt="Blurred plate downsampled by two"><figcaption>D<sub>2</sub>, 48 × 168 px</figcaption></figure>
+    <figure><img class="paper pixel" src="img/deg_noisy.png" width="336" height="96" alt="Downsampled plate with noise added"><figcaption>+ n at 25 dB</figcaption></figure>
+  </div>
+  <p class="small muted">Plate <code>synthetic_0000</code> (test split), noise seed 0, generated with <code>psf_builder</code> and <code>degradation</code>. Kernels are shown enlarged and scaled to their peak.</p>
+</section>
+
+<!-- 4 ---------------------------------------------------------------- -->
+<section id="pipeline" aria-labelledby="h-pipeline">
+  <div class="prose">
+  <h2 id="h-pipeline">The pipeline</h2>
+  <p>Eight stages, from clean plates to the experiment tables. <span class="hint">Select a stage to see what it does.</span></p>
+  </div>
+  <svg class="pipe-svg pipe-wide" viewBox="0 0 960 236" role="group" aria-label="Pipeline: eight stages in two rows">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <path class="arrow" d="M214 52 H 246" marker-end="url(#ah)"/><path class="arrow" d="M454 52 H 486" marker-end="url(#ah)"/><path class="arrow" d="M694 52 H 726" marker-end="url(#ah)"/>
+    <path class="arrow" d="M834 92 V 136" marker-end="url(#ah)"/>
+    <path class="arrow" d="M726 182 H 694" marker-end="url(#ah)"/><path class="arrow" d="M486 182 H 454" marker-end="url(#ah)"/><path class="arrow" d="M246 182 H 214" marker-end="url(#ah)"/>
+    <a class="node" href="#stage-1" data-stage="1"><rect x="6" y="12" width="208" height="80" rx="8"/><text x="22" y="44" font-size="17"><tspan class="num">1</tspan>  Clean plates</text><text class="sub" x="22" y="70" font-size="13">synthetic, CCPD, captured</text></a>
+    <a class="node" href="#stage-2" data-stage="2"><rect x="246" y="12" width="208" height="80" rx="8"/><text x="262" y="44" font-size="17"><tspan class="num">2</tspan>  Degradation</text><text class="sub" x="262" y="70" font-size="13">blur, downsample, noise</text></a>
+    <a class="node" href="#stage-3" data-stage="3"><rect x="486" y="12" width="208" height="80" rx="8"/><text x="502" y="44" font-size="17"><tspan class="num">3</tspan>  Kernel source</text><text class="sub" x="502" y="70" font-size="13">true, cepstrum, L0, border</text></a>
+    <a class="node" href="#stage-4" data-stage="4"><rect x="726" y="12" width="208" height="80" rx="8"/><text x="742" y="44" font-size="17"><tspan class="num">4</tspan>  Restoration</text><text class="sub" x="742" y="70" font-size="13">inverse … TV, unsharp</text></a>
+    <a class="node" href="#stage-5" data-stage="5"><rect x="726" y="142" width="208" height="80" rx="8"/><text x="742" y="174" font-size="17"><tspan class="num">5</tspan>  Binarisation</text><text class="sub" x="742" y="200" font-size="13">Otsu, morphology, boxes</text></a>
+    <a class="node" href="#stage-6" data-stage="6"><rect x="486" y="142" width="208" height="80" rx="8"/><text x="502" y="174" font-size="17"><tspan class="num">6</tspan>  OCR</text><text class="sub" x="502" y="200" font-size="13">Tesseract, text + confidence</text></a>
+    <a class="node" href="#stage-7" data-stage="7"><rect x="246" y="142" width="208" height="80" rx="8"/><text x="262" y="174" font-size="17"><tspan class="num">7</tspan>  Scoring</text><text class="sub" x="262" y="200" font-size="13">accuracy, correct/honest/silent</text></a>
+    <a class="node" href="#stage-8" data-stage="8"><rect x="6" y="142" width="208" height="80" rx="8"/><text x="22" y="174" font-size="17"><tspan class="num">8</tspan>  Experiments</text><text class="sub" x="22" y="200" font-size="13">selection, CIs, tables</text></a>
+  </svg>
+  <svg class="pipe-svg pipe-narrow" viewBox="0 0 400 452" role="group" aria-label="Pipeline: eight stages in four rows">
+    <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <path class="arrow" d="M192 46 H 212" marker-end="url(#ah2)"/><path class="arrow" d="M300 80 V 120" marker-end="url(#ah2)"/>
+    <path class="arrow" d="M212 156 H 192" marker-end="url(#ah2)"/><path class="arrow" d="M100 192 V 232" marker-end="url(#ah2)"/>
+    <path class="arrow" d="M192 268 H 212" marker-end="url(#ah2)"/><path class="arrow" d="M300 304 V 344" marker-end="url(#ah2)"/>
+    <path class="arrow" d="M212 380 H 192" marker-end="url(#ah2)"/>
+    <a class="node" href="#stage-1" data-stage="1"><rect x="8" y="10" width="184" height="72" rx="8"/><text x="22" y="40" font-size="18"><tspan class="num">1</tspan>  Clean plates</text><text class="sub" x="22" y="64" font-size="14">3 sources</text></a>
+    <a class="node" href="#stage-2" data-stage="2"><rect x="212" y="10" width="180" height="72" rx="8"/><text x="226" y="40" font-size="18"><tspan class="num">2</tspan>  Degradation</text><text class="sub" x="226" y="64" font-size="14">g = D[h∗f] + n</text></a>
+    <a class="node" href="#stage-3" data-stage="3"><rect x="212" y="120" width="180" height="72" rx="8"/><text x="226" y="150" font-size="18"><tspan class="num">3</tspan>  Kernel</text><text class="sub" x="226" y="174" font-size="14">true or estimated</text></a>
+    <a class="node" href="#stage-4" data-stage="4"><rect x="8" y="120" width="184" height="72" rx="8"/><text x="22" y="150" font-size="18"><tspan class="num">4</tspan>  Restoration</text><text class="sub" x="22" y="174" font-size="14">6 methods</text></a>
+    <a class="node" href="#stage-5" data-stage="5"><rect x="8" y="232" width="184" height="72" rx="8"/><text x="22" y="262" font-size="18"><tspan class="num">5</tspan>  Binarisation</text><text class="sub" x="22" y="286" font-size="14">Otsu, boxes</text></a>
+    <a class="node" href="#stage-6" data-stage="6"><rect x="212" y="232" width="180" height="72" rx="8"/><text x="226" y="262" font-size="18"><tspan class="num">6</tspan>  OCR</text><text class="sub" x="226" y="286" font-size="14">Tesseract</text></a>
+    <a class="node" href="#stage-7" data-stage="7"><rect x="212" y="344" width="180" height="72" rx="8"/><text x="226" y="374" font-size="18"><tspan class="num">7</tspan>  Scoring</text><text class="sub" x="226" y="398" font-size="14">3 outcomes</text></a>
+    <a class="node" href="#stage-8" data-stage="8"><rect x="8" y="344" width="184" height="72" rx="8"/><text x="22" y="374" font-size="18"><tspan class="num">8</tspan>  Experiments</text><text class="sub" x="22" y="398" font-size="14">tables, CIs</text></a>
+  </svg>
+  <ol class="stages" aria-live="polite">
+    <li class="stage" id="stage-1"><div><h3>1 · Clean plates</h3><p>Rendered Indian plates, CCPD photos cropped and rectified from the corner points in each file name, and captured CCPD plates that are already blurred. See <a href="#c-datasets">Datasets</a>.</p></div><img class="paper" src="img/datasets_grid.png" width="780" height="288" alt="Three rows of example plates: synthetic, CCPD base and captured blurred CCPD" loading="lazy"></li>
+    <li class="stage" id="stage-2"><div><h3>2 · Degradation</h3><p>Motion and defocus blur, downsampling and noise, following g = D<sub>s</sub>[h ∗ f] + n, over a fixed grid of blur, noise and resolution. See <a href="#c-grid">Degradation grid</a>.</p></div><img class="paper pixel" src="img/deg_noisy.png" width="336" height="96" alt="A degraded plate: blurred, downsampled and noisy" loading="lazy"></li>
+    <li class="stage" id="stage-3"><div><h3>3 · Kernel source</h3><p>The deconvolution needs a kernel. Either the true one, or one estimated blindly from the image: cepstrum, L0 text prior, plate border, or a fixed disc. See <a href="#c-kernels">Kernel sources</a>.</p></div><img class="pixel" src="img/cep_logspec.png" width="256" height="256" alt="Log spectrum of a motion-blurred plate showing parallel stripes" loading="lazy" style="width:min(256px,100%)"></li>
+    <li class="stage" id="stage-4"><div><h3>4 · Restoration</h3><p>Inverse, Wiener, CLS, Richardson–Lucy and TV deconvolution, plus unsharp masking as a kernel-free baseline. See <a href="#c-restoration">Restoration</a>.</p></div><img class="paper" src="img/restore_tv.png" width="672" height="192" alt="TV-restored plate, sharp and clean" loading="lazy"></li>
+    <li class="stage" id="stage-5"><div><h3>5 · Binarisation</h3><p>Otsu thresholding, opening and closing, and connected-component character boxes. See <a href="#c-binarisation">Binarisation</a>.</p></div><img src="img/bin_boxes.png" width="672" height="192" alt="Binarised plate with orange boxes around the ten characters" loading="lazy"></li>
+    <li class="stage" id="stage-6"><div><h3>6 · OCR</h3><p>Tesseract reads the plate as one text line and reports a confidence. Here CLS output reads <code>AS12BF8688</code> with c = 99.5. See <a href="#c-ocr">OCR and scoring</a>.</p></div><img class="paper" src="img/restore_cls.png" width="672" height="192" alt="CLS-restored plate read correctly" loading="lazy"></li>
+    <li class="stage" id="stage-7"><div><h3>7 · Scoring</h3><p>Character accuracy from an edit-distance alignment, and one of three labels per read: <span class="lbl correct">correct</span> <span class="lbl honest">honest</span> <span class="lbl silent">silent</span>. This Wiener output is silent: <code>AS12BF8683</code>, c = 95.6.</p></div><img class="paper" src="img/restore_wiener.png" width="672" height="192" alt="Wiener-restored plate read with one wrong character" loading="lazy"></li>
+    <li class="stage" id="stage-8"><div><h3>8 · Experiments</h3><p>Parameters chosen on tuning plates, every number reported on test plates with bootstrap confidence intervals. See <a href="#protocol">Protocol</a> and <a href="#results">Results</a>.</p></div><a class="full" href="img/fig_e9_heatmap.png"><img class="paper" src="img/fig_e9_heatmap.png" alt="Heatmaps of OCR accuracy over smear length and noise" loading="lazy"></a></li>
+  </ol>
+</section>
+
+<!-- 5 ---------------------------------------------------------------- -->
+<section id="components" aria-labelledby="h-components">
+  <h2 id="h-components">Components</h2>
+
+  <div class="prose">
+  <h3 id="c-datasets">Datasets</h3>
+  <p><strong>Synthetic Indian plates</strong> (600) are rendered from a font with a black frame and an 8 px grey margin, 96 × 336 px. <strong>CCPD base</strong> (400) are real Chinese plates: each CCPD file name stores the plate's four corners, so the loader warps the quadrilateral to a rectangle; the province glyph is not scored. <strong>Captured blur</strong> (300) are CCPD plates that were blurred when photographed, with no clean reference. Plates are split once into tuning and test sets; the captured set has 90 tuning and 210 test plates.</p>
+  </div>
+  <figure style="max-width:780px">
+    <img class="paper" src="img/datasets_grid.png" width="780" height="288" alt="Example plates: three synthetic, three CCPD base, three captured blurred CCPD" loading="lazy">
+    <figcaption>Rows: synthetic (<code>synthetic_0000</code>–<code>0002</code>), CCPD base (<code>ccpd_base_0002</code>–<code>0004</code>), captured (<code>ccpd_blur_0001</code>–<code>0003</code>); the first three test plates of each source.</figcaption>
+  </figure>
+  <div class="row row-2" style="max-width:780px">
+    <figure><img src="img/rectify_photo.jpg" width="640" height="320" alt="Part of a CCPD photo of a car with the plate outlined in orange" loading="lazy"><figcaption>CCPD photo with the four corners from its file name.</figcaption></figure>
+    <figure><img class="paper" src="img/rectify_plate.png" width="512" height="184" alt="The plate warped to a rectangle, blurred" loading="lazy"><figcaption>Rectified crop (<code>ccpd_loader</code>): plate <code>ccpd_blur_0005</code>, text <code>AFT775</code>.</figcaption></figure>
+  </div>
+
+  <div class="prose">
+  <h3 id="c-grid">Degradation grid</h3>
+  <p>Each plate is degraded once with a random blur and then at every noise level and both resolutions, giving 8,400 images. Motion half-length runs over 0–21 px, angle over [0°, 180°), defocus radius over 0–5 px; BSNR is 40, 30, 25 or 20 dB, and the factor is ×1 or ×2. Plates fall into four groups: <strong>pure motion</strong>, <strong>mixed</strong> (motion and defocus), <strong>pure defocus</strong>, and <strong>none</strong>. At ×2 the "true" kernel is an approximate oracle, because blur and decimation do not commute exactly.</p>
+  </div>
+  <div class="row row-4">
+    <figure><img class="paper" src="img/grid_0.png" width="336" height="96" alt="Pure motion example" loading="lazy"><figcaption>pure motion: L = 7, 175.1°</figcaption></figure>
+    <figure><img class="paper" src="img/grid_1.png" width="336" height="96" alt="Mixed blur example, heavily smeared" loading="lazy"><figcaption>mixed: L = 18, 48.6°, R = 3</figcaption></figure>
+    <figure><img class="paper" src="img/grid_2.png" width="336" height="96" alt="Pure defocus example" loading="lazy"><figcaption>pure defocus: R = 4</figcaption></figure>
+    <figure><img class="paper" src="img/grid_3.png" width="336" height="96" alt="No-blur example" loading="lazy"><figcaption>none</figcaption></figure>
+  </div>
+  <div class="row row-3" style="margin-top:0.8rem">
+    <figure><img class="paper" src="img/grid_n0.png" width="336" height="96" alt="Pure motion plate at 40 dB" loading="lazy"><figcaption>40 dB, ×1</figcaption></figure>
+    <figure><img class="paper" src="img/grid_n1.png" width="336" height="96" alt="Same plate at 20 dB, visibly noisier" loading="lazy"><figcaption>20 dB, ×1</figcaption></figure>
+    <figure><img class="paper pixel" src="img/grid_n2.png" width="336" height="96" alt="Same plate at 30 dB and half resolution" loading="lazy"><figcaption>30 dB, ×2</figcaption></figure>
+  </div>
+  <p class="small muted">Stored grid images (test split, 30 dB, ×1): first test plate by key in each group: <code>synthetic_0016</code>, <code>synthetic_0000</code>, <code>synthetic_0071</code>, <code>synthetic_0298</code>. Second row: <code>synthetic_0016</code> at other settings.</p>
+
+  <div class="prose">
+  <h3 id="c-kernels">Kernel sources</h3>
+  <p>The <strong>true kernel</strong> is the one used to degrade the image. Blind estimators recover it from the image alone:</p>
+  <ul class="tight">
+    <li><strong>Cepstrum.</strong> Motion blur multiplies the spectrum by a sinc, which shows up as parallel dark stripes perpendicular to the motion. The stripe direction gives the angle; the real cepstrum along that direction has a negative dip at lag ≈ 2L, which gives the length. It always returns a motion kernel.</li>
+    <li><strong>L0 text prior</strong> (Pan, Hu, Su &amp; Yang, CVPR 2014, written from the paper's equations). Alternates a latent image with sparse intensity and gradient (half-quadratic L0) and a kernel step, coarse to fine. It can return any shape.</li>
+    <li><strong>Plate border ESF.</strong> The plate sits in a constant grey margin that was blurred with it. The edge profile across each border is the blur's projection; motion and disc models are fitted to the four profiles.</li>
+    <li><strong>Disc.</strong> A fixed defocus disc, used on the captured plates.</li>
+  </ul>
+  </div>
+  <div class="row row-2" style="max-width:780px">
+    <figure><img class="pixel" src="img/cep_logspec.png" width="256" height="256" alt="Log spectrum with a bright diagonal band and stripes" loading="lazy"><figcaption>Log spectrum (centred, 2 × 2 averaged for display) of <code>synthetic_0089</code>: stripes perpendicular to the 35.9° motion.</figcaption></figure>
+    <figure><img class="paper" src="img/cep_profile.png" width="780" height="390" alt="Cepstrum profile along the estimated angle with a dip at lag 34" loading="lazy"><figcaption>Cepstrum along the estimated angle (36.0°): dip at lag 34 px, so L = 17, a 35 px smear.</figcaption></figure>
+  </div>
+  <div class="row row-5" style="max-width:820px">
+    <figure class="kern"><img class="pixel" src="img/kernel_true.png" width="188" height="188" alt="True kernel: diagonal line" loading="lazy"><figcaption>true: L = 17, 35.9°</figcaption></figure>
+    <figure class="kern"><img class="pixel" src="img/kernel_cepstrum.png" width="188" height="188" alt="Cepstrum kernel: diagonal line" loading="lazy"><figcaption>cepstrum: L = 17, 36.0° (0.999)</figcaption></figure>
+    <figure class="kern"><img class="pixel" src="img/kernel_l0.png" width="188" height="188" alt="L0 kernel: blurrier diagonal line" loading="lazy"><figcaption>L0, 47 px (0.921)</figcaption></figure>
+    <figure class="kern"><img class="pixel" src="img/kernel_border.png" width="188" height="188" alt="Border kernel: diagonal line" loading="lazy"><figcaption>border: motion, L = 17, 37.0° (0.952)</figcaption></figure>
+    <figure class="kern"><img class="pixel" src="img/kernel_disc.png" width="188" height="188" alt="Disc kernel: small dot" loading="lazy"><figcaption>disc, R = 2 (0.26)</figcaption></figure>
+  </div>
+  <p class="small muted">Kernels for one plate: <code>synthetic_0089</code> (test), pure motion, 30 dB, ×1. In brackets: similarity to the true kernel (maximum normalised cross-correlation over shifts; 1 = identical up to a shift). This is an easy pure-motion plate; per-group averages are in <a href="#r-kernels">Results</a>.</p>
+
+  <div class="prose">
+  <h3 id="c-restoration">Restoration</h3>
+  <p>Every method except unsharp masking uses the kernel. Each has one strength parameter, chosen per group on tuning plates for accuracy.</p>
+  <ul class="tight">
+    <li><strong>Inverse</strong>: F̂ = G / H, with |H| floored at ε (the phase is kept).</li>
+    <li><strong>Wiener</strong>: F̂ = H* G / (|H|² + K).</li>
+    <li><strong>CLS</strong>: F̂ = H* G / (|H|² + λ|P|²), with P the Laplacian.</li>
+    <li><strong>Richardson–Lucy</strong>: f ← f · [h̃ ∗ (g / (h ∗ f))], k iterations.</li>
+    <li><strong>TV</strong>: min ½‖h ∗ f − g‖² + λ TV(f), isotropic TV, solved by ADMM with ρ = 10λ.</li>
+    <li><strong>Unsharp masking</strong>: f̂ = g + α (g − G<sub>σ</sub> ∗ g); needs no kernel.</li>
+  </ul>
+  </div>
+  <figure class="compare" id="compare">
+    <div class="pair">
+      <div class="before"><img src="img/restore_degraded.png" width="672" height="192" alt="Degraded plate, unreadable smear"><span class="tag">degraded</span></div>
+      <div class="after"><img src="img/restore_tv.png" width="672" height="192" alt="Same plate restored with TV, sharp"><span class="tag">TV restored</span></div>
+      <span class="handle" aria-hidden="true"></span>
+    </div>
+    <input type="range" min="0" max="100" value="50" aria-label="Reveal the restored image: drag left or right">
+    <figcaption>Drag to compare. <code>synthetic_0089</code>, 35 px smear, 30 dB, ×1, true kernel. Degraded: PSNR 10.23 dB, read <code>CC</code>. TV (λ = 0.0003, k = 100): PSNR 26.76 dB, read <code>AS12BF8688</code>, c = 99.5.</figcaption>
+  </figure>
+
+  <div class="tabs" id="methods">
+    <div role="tablist" aria-label="Restoration method">
+      <button role="tab" id="t-inverse" aria-controls="p-inverse" aria-selected="true">Inverse</button>
+      <button role="tab" id="t-wiener" aria-controls="p-wiener" aria-selected="false" tabindex="-1">Wiener</button>
+      <button role="tab" id="t-cls" aria-controls="p-cls" aria-selected="false" tabindex="-1">CLS</button>
+      <button role="tab" id="t-rl" aria-controls="p-rl" aria-selected="false" tabindex="-1">RL</button>
+      <button role="tab" id="t-tv" aria-controls="p-tv" aria-selected="false" tabindex="-1">TV</button>
+      <button role="tab" id="t-unsharp" aria-controls="p-unsharp" aria-selected="false" tabindex="-1">Unsharp</button>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="p-inverse" aria-labelledby="t-inverse">
+      <h4>Inverse filter</h4><img class="paper" src="img/restore_inverse.png" width="672" height="192" alt="Inverse-filter output, noisy background, readable text" loading="lazy">
+      <dl><dt>parameter</dt><dd>ε = 0.1</dd><dt>PSNR</dt><dd>18.08 dB</dd><dt>OCR read</dt><dd><code>AS12BF8688</code></dd><dt>confidence c</dt><dd>99.3</dd><dt>outcome</dt><dd><span class="lbl correct">correct</span></dd></dl>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="p-wiener" aria-labelledby="t-wiener">
+      <h4>Wiener</h4><img class="paper" src="img/restore_wiener.png" width="672" height="192" alt="Wiener output, sharp text" loading="lazy">
+      <dl><dt>parameter</dt><dd>K = 0.001</dd><dt>PSNR</dt><dd>18.66 dB</dd><dt>OCR read</dt><dd><code>AS12BF8683</code></dd><dt>confidence c</dt><dd>95.6</dd><dt>outcome</dt><dd><span class="lbl silent">silent</span></dd></dl>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="p-cls" aria-labelledby="t-cls">
+      <h4>Constrained least squares</h4><img class="paper" src="img/restore_cls.png" width="672" height="192" alt="CLS output, sharp text" loading="lazy">
+      <dl><dt>parameter</dt><dd>λ = 0.001</dd><dt>PSNR</dt><dd>19.63 dB</dd><dt>OCR read</dt><dd><code>AS12BF8688</code></dd><dt>confidence c</dt><dd>99.5</dd><dt>outcome</dt><dd><span class="lbl correct">correct</span></dd></dl>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="p-rl" aria-labelledby="t-rl">
+      <h4>Richardson–Lucy</h4><img class="paper" src="img/restore_rl.png" width="672" height="192" alt="RL output, text visible with strong background artefacts" loading="lazy">
+      <dl><dt>parameter</dt><dd>k = 500</dd><dt>PSNR</dt><dd>16.73 dB</dd><dt>OCR read</dt><dd>nothing</dd><dt>confidence c</dt><dd>0.0</dd><dt>outcome</dt><dd><span class="lbl honest">honest</span></dd></dl>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="p-tv" aria-labelledby="t-tv">
+      <h4>Total variation (ADMM)</h4><img class="paper" src="img/restore_tv.png" width="672" height="192" alt="TV output, clean sharp text" loading="lazy">
+      <dl><dt>parameter</dt><dd>λ = 0.0003, k = 100</dd><dt>PSNR</dt><dd>26.76 dB</dd><dt>OCR read</dt><dd><code>AS12BF8688</code></dd><dt>confidence c</dt><dd>99.5</dd><dt>outcome</dt><dd><span class="lbl correct">correct</span></dd></dl>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="p-unsharp" aria-labelledby="t-unsharp">
+      <h4>Unsharp masking (no kernel)</h4><img class="paper" src="img/restore_unsharp.png" width="672" height="192" alt="Unsharp output, still smeared" loading="lazy">
+      <dl><dt>parameter</dt><dd>α = 0.5, σ = 1</dd><dt>PSNR</dt><dd>10.23 dB</dd><dt>OCR read</dt><dd><code>Y00Y</code></dd><dt>confidence c</dt><dd>0.0</dd><dt>outcome</dt><dd><span class="lbl honest">honest</span></dd></dl>
+    </div>
+    <p class="small muted" style="max-width:var(--measure)">Same plate for every method: <code>synthetic_0089</code> (test), true text <code>AS12BF8688</code>, half-length 17 (35 px smear), 35.9°, 30 dB, ×1, true kernel; each method at its frozen accuracy-best parameter for this cell (synthetic, pure motion, 33–43 px, 30 dB). The plate was chosen by rule: the first test plate by key in this setting whose six outcomes include all three labels. Reads re-run now match the frozen benchmark records exactly.</p>
+  </div>
+
+  <figure style="max-width:560px">
+    <a class="full" href="img/fig_tv_ringing.png"><img class="paper" src="img/fig_tv_ringing.png" alt="Wiener and CLS outputs with ringing in flat areas next to a clean TV output" loading="lazy"></a>
+    <figcaption>Ringing: one plate (23–31 px smear, 30 dB, true kernel), Wiener and CLS against TV. Over flat regions TV's error is 14.8 against 56.2 for CLS (×10⁻³, synthetic, true kernel). Source: <code>tv/analysis/figures/tv_ringing_example.png</code>.</figcaption>
+  </figure>
+
+  <div class="prose">
+  <h3 id="c-binarisation">Binarisation</h3>
+  <p>Otsu's threshold splits the grey histogram into ink and background, choosing the polarity automatically (synthetic plates are dark text on white, CCPD plates white text on a dark plate). An opening then a closing with a 3 × 3 square removes specks and fills gaps, and connected components of character size give one box per character. The benchmark's line-mode OCR reads the grey image (its chosen preprocessing does not binarise); the boxes drive the character-mode read.</p>
+  </div>
+  <div class="row row-4">
+    <figure><img class="paper" src="img/bin_input.png" width="672" height="192" alt="Grey input plate" loading="lazy"><figcaption>input (TV output above)</figcaption></figure>
+    <figure><img src="img/bin_otsu.png" width="672" height="192" alt="Otsu binary plate" loading="lazy"><figcaption>Otsu</figcaption></figure>
+    <figure><img src="img/bin_morph.png" width="672" height="192" alt="Binary plate after morphology" loading="lazy"><figcaption>opening, closing</figcaption></figure>
+    <figure><img src="img/bin_boxes.png" width="672" height="192" alt="Binary plate with ten character boxes" loading="lazy"><figcaption>10 character boxes</figcaption></figure>
+  </div>
+
+  <div class="prose">
+  <h3 id="c-ocr">OCR and scoring</h3>
+  <p>Tesseract reads the cropped interior of the plate as a single text line. The confidence <strong>(c)</strong> is the lowest per-character confidence, set to 0 when Tesseract gives a word confidence of 0 or the read has the wrong length; this definition was chosen on tuning plates by calibration error, as pre-registered. The read is aligned to the truth by edit distance; <strong>character accuracy</strong> is 1 − distance / length. Each read gets one label:</p>
+  <ul class="tight">
+    <li><span class="lbl correct">correct</span> exact match.</li>
+    <li><span class="lbl honest">honest</span> wrong, and c &lt; 70: the OCR signals doubt.</li>
+    <li><span class="lbl silent">silent</span> wrong, and c ≥ 70: a confident wrong read.</li>
+  </ul>
+  </div>
+  <div class="row row-3">
+    <figure><img class="paper" src="img/restore_cls.png" width="672" height="192" alt="CLS output read correctly" loading="lazy"><figcaption><span class="lbl correct">correct</span> CLS: <code>AS12BF8688</code>, c = 99.5</figcaption></figure>
+    <figure><img class="paper" src="img/restore_rl.png" width="672" height="192" alt="RL output with artefacts, read as nothing" loading="lazy"><figcaption><span class="lbl honest">honest</span> RL: no text, c = 0.0</figcaption></figure>
+    <figure><img class="paper" src="img/restore_wiener.png" width="672" height="192" alt="Wiener output read with last character wrong" loading="lazy"><figcaption><span class="lbl silent">silent</span> Wiener: <code>AS12BF8683</code>, c = 95.6</figcaption></figure>
+  </div>
+  <p class="small muted">All three from <code>synthetic_0089</code> above (truth <code>AS12BF8688</code>).</p>
+</section>
+
+<!-- 6 ---------------------------------------------------------------- -->
+<section id="protocol" aria-labelledby="h-protocol">
+  <h2 id="h-protocol">Experimental protocol</h2>
+  <div class="panel">
+    <ul>
+      <li><strong>Splits.</strong> Every plate is assigned once to a tuning or a test split (<code>experiments/results/splits.csv</code>). Parameters are chosen on tuning plates; every number is on test plates. The headline population is the motion groups, all BSNRs, ×1 and ×2: 397 synthetic and 267 ccpd_base test plates.</li>
+      <li><strong>Per-group selection.</strong> Each method's parameter is chosen separately for pure motion, mixed, pure defocus and none (per smear band, BSNR and factor), with a fixed fallback when a cell has too few tuning plates.</li>
+      <li><strong>Uncertainty.</strong> 95% bootstrap CIs over plates (1000 resamples); differences use a paired bootstrap over the same plates.</li>
+      <li><strong>Pre-registration.</strong> The silent threshold (c ≥ 70) and the rule for choosing the confidence measure (lowest calibration error on tuning plates, among three written-down candidates) were fixed before any degraded image was read by the OCR.</li>
+      <li><strong>Two kernel arms.</strong> True kernel and estimated kernel are reported separately; at ×2 the true kernel is an approximate oracle. The 300 captured plates are reported separately again.</li>
+      <li><strong>Correctness review.</strong> A review of the team code found that the stored ×2 kernel was even-sized and off-centre, which made Richardson–Lucy collapse on some images. It was replaced by an odd, centred, non-negative kernel; the degraded images regenerate bit-for-bit, only the ×2 kernels changed, and the benchmark was rerun.</li>
+      <li><strong>Frozen results.</strong> The headline results were frozen; later methods (TV, L0, border) were added as new rows without changing a frozen number.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 7 ---------------------------------------------------------------- -->
+<section id="results" aria-labelledby="h-results">
+  <h2 id="h-results">Results</h2>
+  <p class="small muted" style="max-width:var(--measure)">Accuracy is Tesseract line-mode character accuracy in % or in percentage points (pts), test split, with 95% bootstrap CIs in brackets. Tables are copied from <code>docs/RESULTS_SUMMARY.md</code>. Bold marks the best value in a row where the columns compare methods.</p>
+
+  <div class="takeaways">
+    <h3>Key takeaways</h3>
+    <ul>
+      <li>With the true kernel, deconvolution reads most plates: accuracy-best 89.9 (CLS) and 91.3 (TV) on synthetic plates, against 27.7% unrestored.</li>
+      <li>Estimating the kernel is the bottleneck. It costs the linear filters 10–38 pts and RL 3–17 pts, and a one-pixel error in half-length costs 8–77 pts.</li>
+      <li>With the estimated kernel, every method adds silent failures: +3.6 to +5.8 pts on synthetic and +6.8 to +11.8 on CCPD.</li>
+      <li>PSNR tuning costs at most 1.8 pts on average, but PSNR does not rank methods for OCR: RL is the weakest true-kernel method on synthetic plates and the strongest on CCPD.</li>
+      <li>On 210 captured test plates, no motion-kernel method significantly beats doing nothing. The largest gain is disc-kernel TV, +8.5 [5.4, 11.8], of which +4.8 [1.8, 7.9] is beyond TV denoising; the radius is not identified.</li>
+    </ul>
+  </div>
+
+  <h3 id="r-q1">Q1 · PSNR-best vs accuracy-best</h3>
+  <p class="prose-block">Accuracy lost by tuning on PSNR instead of accuracy (true kernel), and the accuracy-best accuracy for reference.</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source</th><th>inverse</th><th>Wiener</th><th>CLS</th><th>RL</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic</td><td>1.7 [1.2, 2.2]</td><td>0.7 [0.1, 1.3]</td><td><b>0.4 [−0.0, 0.8]</b></td><td>1.2 [−0.1, 2.5]</td></tr>
+      <tr><td>ccpd_base</td><td>1.8 [0.7, 2.9]</td><td><b>−0.3 [−1.3, 0.7]</b></td><td>0.7 [0.0, 1.4]</td><td>0.1 [−0.5, 0.7]</td></tr>
+    </tbody><caption>Pts lost by PSNR tuning (lower is better).</caption></table></div>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source</th><th>inverse</th><th>Wiener</th><th>CLS</th><th>RL</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic</td><td>84.7</td><td>89.3</td><td><b>89.9</b></td><td>62.5</td></tr>
+      <tr><td>ccpd_base</td><td>71.9</td><td>74.0</td><td>72.3</td><td><b>77.2</b></td></tr>
+    </tbody><caption>Accuracy-best accuracy, true kernel (%).</caption></table></div>
+  <p class="prose-block">PSNR tuning costs at most 1.8 pts on average, so PSNR is a good proxy for a filter's strength. The worst single cell loses 8.3 [5.1, 11.5] pts (estimated-kernel Wiener, synthetic mixed, ×1). PSNR does not rank methods for OCR.</p>
+  <figure><a class="full" href="img/fig_e1_wiener.png"><img class="paper" src="img/fig_e1_wiener.png" alt="PSNR and accuracy against the Wiener parameter K per smear band" loading="lazy"></a><figcaption>E1: PSNR and accuracy vs K for Wiener, synthetic motion ×1, per smear band. Source: <code>analysis/figures/e1_wiener_synthetic_x1.png</code>.</figcaption></figure>
+
+  <h3 id="r-q2">Q2 · The cost of estimating the kernel</h3>
+  <p class="prose-block">True-kernel minus estimated-kernel accuracy, both arms at the same parameter (pts). At the true-kernel arm's parameter the gap is an upper bound; at the estimated-kernel arm's parameter, a lower bound.</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source</th><th class="l">Method</th><th>Gap, upper bound</th><th>Gap, lower bound</th><th>Separately tuned gap (secondary)</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic</td><td class="l">inverse</td><td>31.5 [28.6, 34.4]</td><td>17.0 [14.5, 19.6]</td><td>24.0 [21.4, 26.6]</td></tr>
+      <tr><td>synthetic</td><td class="l">Wiener</td><td>36.8 [33.8, 39.9]</td><td>15.8 [13.3, 18.4]</td><td>26.1 [23.4, 28.8]</td></tr>
+      <tr><td>synthetic</td><td class="l">CLS</td><td>38.3 [35.2, 41.4]</td><td>18.8 [16.1, 21.8]</td><td>28.6 [25.8, 31.6]</td></tr>
+      <tr><td>synthetic</td><td class="l">RL</td><td>13.1 [10.3, 15.9]</td><td>2.8 [0.8, 4.7]</td><td>7.2 [4.7, 9.5]</td></tr>
+      <tr><td>ccpd_base</td><td class="l">inverse</td><td>18.2 [15.4, 21.2]</td><td>12.5 [10.1, 15.2]</td><td>14.2 [11.7, 16.7]</td></tr>
+      <tr><td>ccpd_base</td><td class="l">Wiener</td><td>21.6 [18.7, 24.5]</td><td>10.5 [8.1, 12.8]</td><td>13.3 [10.5, 16.2]</td></tr>
+      <tr><td>ccpd_base</td><td class="l">CLS</td><td>23.1 [20.2, 26.2]</td><td>15.2 [12.7, 18.1]</td><td>16.9 [14.1, 19.9]</td></tr>
+      <tr><td>ccpd_base</td><td class="l">RL</td><td>16.8 [14.1, 19.5]</td><td>5.8 [4.1, 7.3]</td><td>9.7 [7.8, 11.5]</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">The cost is mostly mixed blur: 33–42 pts for the linear filters on synthetic mixed blur, against 2–8 pts on pure motion. The estimator always returns a motion kernel, so on plates without motion blur, estimated-kernel linear filters ruin readable plates (synthetic: 100% → 45–58%).</p>
+  <figure><a class="full" href="img/fig_e4_gap.png"><img class="paper" src="img/fig_e4_gap.png" alt="True minus estimated kernel accuracy against BSNR per blur group" loading="lazy"></a><figcaption>Q2/E4: true minus estimated kernel accuracy at matched parameters vs BSNR, synthetic ×1, per group. Source: <code>analysis/figures/e4_oracle_blind_gap.png</code>.</figcaption></figure>
+
+  <h3 id="r-e5">E5 · Sensitivity to a wrong kernel</h3>
+  <p class="prose-block">Change vs the correct kernel at each method's selected parameter (×1, pure motion, pts).</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source</th><th class="l">Method</th><th>Correct kernel</th><th>Half-length ±1</th><th>±2</th><th>Angle ±5°</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic</td><td class="l">Wiener</td><td>96.5</td><td>−47.9</td><td>−77.7</td><td>−53.1</td></tr>
+      <tr><td>synthetic</td><td class="l">CLS</td><td>99.5</td><td>−77.2</td><td>−89.4</td><td>−65.8</td></tr>
+      <tr><td>synthetic</td><td class="l">RL</td><td>88.9</td><td>−41.0</td><td>−57.8</td><td>−44.7</td></tr>
+      <tr><td>ccpd_base</td><td class="l">Wiener</td><td>81.6</td><td>−15.8</td><td>−39.4</td><td>−15.3</td></tr>
+      <tr><td>ccpd_base</td><td class="l">CLS</td><td>80.1</td><td>−31.0</td><td>−55.4</td><td>−20.4</td></tr>
+      <tr><td>ccpd_base</td><td class="l">RL</td><td>79.7</td><td>−8.4</td><td>−28.7</td><td>−12.3</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">A one-pixel error in half-length costs 8–77 pts at the selected parameter: deconvolution for OCR is fragile. Fixed-K Wiener shows the trade-off directly: the K that is best with the correct kernel loses most when the kernel is wrong, and K = 0.1 is robust but reaches only 42–53%.</p>
+  <figure><a class="full" href="img/fig_e5_synthetic.png"><img class="paper" src="img/fig_e5_synthetic.png" alt="Accuracy change against half-length and angle error with a histogram of estimator errors" loading="lazy"></a><figcaption>E5: accuracy change vs half-length and angle error, with the estimator's error histogram underneath, synthetic. Source: <code>e5/e5_wrong_kernel_synthetic.png</code>.</figcaption></figure>
+
+  <h3 id="r-q3">Q3 · Silent failures</h3>
+  <p class="prose-block">Change in silent rate against the same images unrestored (pts).</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source, kernel</th><th>Unrestored</th><th>inverse</th><th>Wiener</th><th>CLS</th><th>RL</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic, true</td><td>4.9%</td><td>−1.1 [−2.8, 0.7]</td><td>−1.7 [−3.3, 0.1]</td><td><b>−2.5 [−4.2, −0.7]</b></td><td>+0.4 [−1.4, 2.2]</td></tr>
+      <tr><td>synthetic, estimated</td><td>4.9%</td><td>+4.3 [2.2, 6.4]</td><td>+4.7 [2.6, 6.8]</td><td>+5.8 [3.9, 7.8]</td><td><b>+3.6 [1.8, 5.4]</b></td></tr>
+      <tr><td>ccpd_base, true</td><td>10.8%</td><td><b>+4.1 [0.1, 7.9]</b></td><td>+4.2 [0.1, 8.4]</td><td>+8.0 [3.4, 12.7]</td><td>+6.9 [2.5, 11.3]</td></tr>
+      <tr><td>ccpd_base, estimated</td><td>10.8%</td><td><b>+6.8 [2.9, 10.3]</b></td><td>+11.8 [7.6, 15.9]</td><td>+9.4 [5.3, 13.3]</td><td>+10.3 [6.3, 14.3]</td></tr>
+    </tbody><caption>Lower is better.</caption></table></div>
+  <p class="prose-block">With the true kernel on synthetic plates, restoration does not add silent failures (CLS removes some). With the estimated kernel, which is the deployable case, every method adds them. Restoration also worsens calibration on CCPD (ECE 0.15–0.17 → 0.19–0.48).</p>
+  <div class="row row-2">
+    <figure><a class="full" href="img/fig_e6_outcomes_synthetic.png"><img class="paper" src="img/fig_e6_outcomes_synthetic.png" alt="Stacked bars of correct, honest and silent shares per method and smear band" loading="lazy"></a><figcaption>Correct / honest / silent shares per method and smear band, synthetic, true kernel. Source: <code>analysis/figures/e6_outcomes_synthetic.png</code>.</figcaption></figure>
+    <figure><a class="full" href="img/fig_e6_reliability.png"><img class="paper" src="img/fig_e6_reliability.png" alt="Reliability diagram of OCR confidence" loading="lazy"></a><figcaption>Reliability of confidence (c), synthetic motion. Source: <code>analysis/figures/e6_reliability_synthetic.png</code>.</figcaption></figure>
+  </div>
+
+  <h3 id="r-e9">E9 · Accuracy by smear and noise</h3>
+  <p class="prose-block">Accuracy (%) at 20 dB / 40 dB, ×1, motion groups. Cell means without per-cell CIs.</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source, arm</th><th>3–5 px</th><th>7–11</th><th>13–21</th><th>23–31</th><th>33–43</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic, unrestored</td><td>82 / 95</td><td>55 / 89</td><td>28 / 27</td><td>7 / 7</td><td>2 / 2</td></tr>
+      <tr><td>synthetic, true-kernel Wiener</td><td>100 / 100</td><td>90 / 100</td><td>78 / 100</td><td>70 / 100</td><td>58 / 96</td></tr>
+      <tr><td>synthetic, estimated-kernel CLS</td><td>64 / 68</td><td>85 / 90</td><td>71 / 76</td><td>59 / 75</td><td>46 / 67</td></tr>
+      <tr><td>ccpd_base, unrestored</td><td>89 / 89</td><td>85 / 87</td><td>43 / 44</td><td>8 / 11</td><td>6 / 6</td></tr>
+      <tr><td>ccpd_base, true-kernel RL</td><td>89 / 91</td><td>89 / 92</td><td>81 / 86</td><td>80 / 86</td><td>62 / 61</td></tr>
+      <tr><td>ccpd_base, estimated-kernel RL</td><td>90 / 89</td><td>80 / 74</td><td>73 / 84</td><td>70 / 75</td><td>51 / 60</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">The benefit grows with the smear: on 33–43 px smears, synthetic plates go from 2% to 46–96%. Noise limits the true-kernel linear filters on long smears (58% at 20 dB against 96% at 40 dB). On the shortest smears, estimated-kernel CLS is worse than doing nothing, because the estimate is too long.</p>
+  <figure><a class="full" href="img/fig_e9_heatmap.png"><img class="paper" src="img/fig_e9_heatmap.png" alt="Heatmaps of accuracy over smear and BSNR for unrestored, true-kernel and estimated-kernel methods" loading="lazy"></a><figcaption>E9: accuracy over smear × BSNR, unrestored / best true-kernel / best estimated-kernel method, both sources. Source: <code>analysis/figures/e9_blur_noise_heatmap.png</code>.</figcaption></figure>
+
+  <h3 id="r-tv">TV deconvolution</h3>
+  <p class="prose-block">Q1–Q3 for TV on the headline population (motion groups, ×1 and ×2).</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source</th><th>Accuracy-best, true / estimated kernel</th><th>Q1: lost by PSNR tuning</th><th>Q2 gap, upper bound</th><th>Q2 gap, lower bound</th><th>Q3 silent change, true</th><th>Q3 silent change, estimated</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic</td><td>91.3 / 74.3</td><td>4.6 [3.2, 6.1]</td><td>26.9 [24.1, 29.9]</td><td>11.9 [9.7, 14.3]</td><td>−1.8 [−3.5, 0.0]</td><td>+3.2 [1.2, 5.3]</td></tr>
+      <tr><td>ccpd_base</td><td>78.9 / 62.5</td><td>0.4 [−0.4, 1.2]</td><td>21.9 [19.2, 24.9]</td><td>14.6 [12.1, 17.1]</td><td>+2.6 [−1.4, 6.7]</td><td>+5.6 [1.8, 9.3]</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">TV minus the frozen methods (paired over plates, accuracy-best, pts):</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source, kernel</th><th>vs Wiener</th><th>vs CLS</th><th>vs RL</th><th>Silent rate: TV vs best of others</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic, true</td><td>+2.0 [0.7, 3.4]</td><td>+1.4 [−0.0, 2.8]</td><td>+28.8 [26.1, 32.2]</td><td>3.1% vs 2.4–5.4%</td></tr>
+      <tr><td>synthetic, estimated</td><td>+11.1 [9.1, 13.0]</td><td>+13.0 [10.9, 15.1]</td><td>+19.0 [16.1, 22.0]</td><td>8.1% vs 8.5–10.7%</td></tr>
+      <tr><td>ccpd_base, true</td><td>+4.9 [2.9, 6.8]</td><td>+6.6 [4.7, 8.6]</td><td>+1.7 [0.0, 3.5]</td><td>13.4% vs 14.9–18.8%</td></tr>
+      <tr><td>ccpd_base, estimated</td><td>+1.8 [−0.1, 3.7]</td><td>+7.0 [5.5, 8.6]</td><td>−5.0 [−7.5, −2.8]</td><td>16.4% vs 20.1–22.5%</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">Ringing, as flat-region RMS error against the clean plate (×10⁻³, ×1 test motion images, accuracy-best parameter):</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source, kernel</th><th>Unrestored</th><th>Wiener</th><th>CLS</th><th>TV</th><th>TV − CLS</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic, true</td><td>102.1</td><td>81.8</td><td>56.2</td><td><b>14.8 [13.5, 16.2]</b></td><td>−41.4 [−43.6, −39.5]</td></tr>
+      <tr><td>synthetic, estimated</td><td>102.1</td><td>153.3</td><td>69.1</td><td><b>30.9 [28.1, 33.9]</b></td><td>−38.2 [−42.8, −34.2]</td></tr>
+      <tr><td>ccpd_base, true</td><td>50.0</td><td>58.3</td><td>47.0</td><td><b>29.3 [25.1, 34.1]</b></td><td>−17.6 [−19.6, −15.8]</td></tr>
+      <tr><td>ccpd_base, estimated</td><td>50.0</td><td>58.8</td><td>63.3</td><td><b>43.3 [38.2, 48.7]</b></td><td>−20.0 [−24.9, −15.7]</td></tr>
+    </tbody><caption>Lower is better.</caption></table></div>
+  <p class="prose-block">With the true kernel, TV is the most accurate method on both sources, and it adds fewer silent failures than the frozen methods with the estimated kernel on ccpd_base. It does not win everywhere: with the estimated kernel on ccpd_base, RL is still better (TV − RL = −5.0 [−7.5, −2.8]). Its large estimated-kernel gain is on synthetic plates, which are rendered exactly piecewise constant, the ideal case for its prior. PSNR is a worse proxy for TV than for the linear filters (4.6 pts lost on synthetic).</p>
+  <figure><a class="full" href="img/fig_tv_lambda.png"><img class="paper" src="img/fig_tv_lambda.png" alt="TV accuracy against lambda for three iteration counts" loading="lazy"></a><figcaption>Accuracy vs λ per iteration count, true and estimated kernel, per smear band. Source: <code>tv/analysis/figures/tv_accuracy_vs_lambda_synthetic_x1.png</code>.</figcaption></figure>
+
+  <h3 id="r-kernels">Kernel sources: cepstrum, L0 and plate border</h3>
+  <p class="prose-block">Similarity to the true kernel (×1, mean [CI]; 1 = identical up to a shift):</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source</th><th class="l">Group</th><th>Factor</th><th>Border</th><th>Cepstrum</th><th>L0</th><th>Border − cepstrum</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic</td><td class="l">none</td><td>×1</td><td><b>1.00</b> [1.00, 1.00]</td><td>0.28 [0.22, 0.35]</td><td>0.52</td><td>+0.72 [0.65, 0.78]</td></tr>
+      <tr><td>synthetic</td><td class="l">pure defocus</td><td>×1</td><td><b>0.93</b> [0.85, 0.99]</td><td>0.37 [0.34, 0.41]</td><td><b>0.93</b></td><td>+0.55 [0.48, 0.62]</td></tr>
+      <tr><td>synthetic</td><td class="l">pure motion</td><td>×1</td><td>0.87 [0.82, 0.91]</td><td><b>0.95</b> [0.92, 0.98]</td><td>0.81</td><td>−0.09 [−0.14, −0.03]</td></tr>
+      <tr><td>synthetic</td><td class="l">mixed</td><td>×1</td><td>0.66 [0.64, 0.68]</td><td>0.60 [0.59, 0.62]</td><td><b>0.93</b></td><td>+0.06 [0.04, 0.08]</td></tr>
+      <tr><td>ccpd_base</td><td class="l">none</td><td>×1</td><td><b>1.00</b> [1.00, 1.00]</td><td>0.34 [0.25, 0.42]</td><td>0.48</td><td>+0.66 [0.58, 0.75]</td></tr>
+      <tr><td>ccpd_base</td><td class="l">pure defocus</td><td>×1</td><td>0.90 [0.77, 1.00]</td><td>0.33 [0.30, 0.38]</td><td><b>0.92</b></td><td>+0.57 [0.43, 0.68]</td></tr>
+      <tr><td>ccpd_base</td><td class="l">pure motion</td><td>×1</td><td><b>0.93</b> [0.90, 0.97]</td><td><b>0.93</b> [0.90, 0.96]</td><td>0.70</td><td>+0.00 [−0.05, 0.06]</td></tr>
+      <tr><td>ccpd_base</td><td class="l">mixed</td><td>×1</td><td>0.64 [0.62, 0.66]</td><td>0.60 [0.58, 0.62]</td><td><b>0.86</b></td><td>+0.04 [0.02, 0.07]</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">Each estimator wins somewhere. The border ESF is the best "is there blur, and is it a disc?" detector; the cepstrum remains best on pure motion at ×1; L0 is clearly best on mixed blur. A better kernel does not always give better OCR: on ccpd_base mixed blur, L0 kernels are much closer to the true kernel than the cepstrum's (0.86 against 0.60), yet OCR is 10–21 pts worse, because about 20% of the L0 kernel mass is stray and deconvolution amplifies it. On the synthetic motion groups the border kernel gives worse OCR than the cepstrum (−13 pts).</p>
+  <div class="row row-2">
+    <figure><a class="full" href="img/fig_l0_similarity.png"><img class="paper" src="img/fig_l0_similarity.png" alt="Bar chart of kernel similarity per group for L0, cepstrum and a disc baseline" loading="lazy"></a><figcaption>Kernel similarity per group, ×1: L0 vs cepstrum vs a disc baseline. Source: <code>l0/analysis/figures/l0_kernel_similarity.png</code>.</figcaption></figure>
+    <figure><a class="full" href="img/fig_border_similarity.png"><img class="paper" src="img/fig_border_similarity.png" alt="Bar chart of kernel similarity per group for cepstrum, L0 and border" loading="lazy"></a><figcaption>Kernel similarity per group, ×1: cepstrum, L0 and border. Source: <code>border/analysis/figures/border_kernel_similarity.png</code>.</figcaption></figure>
+  </div>
+
+  <h3 id="r-real">Real blur: 300 captured plates (210 test)</h3>
+  <p class="prose-block">Motion-kernel restoration, tuned on ccpd_base (transfer) or on the captured tuning plates (in-domain):</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Method</th><th>Tuned on ccpd_base (transfer)</th><th>Change [CI]</th><th>Tuned on the captured plates (in-domain)</th><th>Change [CI]</th></tr></thead>
+    <tbody>
+      <tr><td>unrestored</td><td>34.8 [30.6, 38.8]</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>inverse</td><td>ε = 0.1: 3.6</td><td>−31.3 [−35.2, −27.0]</td><td>ε = 1: 21.9</td><td>−12.9 [−16.6, −9.2]</td></tr>
+      <tr><td>Wiener</td><td>K = 0.01: 9.0</td><td>−25.8 [−29.8, −21.5]</td><td>K = 0.3: 25.1</td><td>−9.8 [−13.3, −6.2]</td></tr>
+      <tr><td>CLS</td><td>λ = 0.1: 11.7</td><td>−23.2 [−27.5, −18.8]</td><td>λ = 1: 22.6</td><td>−12.2 [−16.4, −8.2]</td></tr>
+      <tr><td>RL</td><td>k = 100: 8.6</td><td>−26.3 [−30.4, −22.4]</td><td>k = 1: 36.7</td><td>+1.8 [−0.4, 4.1]</td></tr>
+      <tr><td>unsharp</td><td>34.0</td><td>−0.9 [−3.0, 1.3]</td><td>35.4</td><td>+0.6 [−1.3, 2.9]</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">No motion-kernel method significantly beats doing nothing; RL k = 1 at +1.8 [−0.4, 4.1] is not significant. A heavily regularised disc kernel gives a small, significant gain:</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Method</th><th>R</th><th>Parameter</th><th>Accuracy [CI]</th><th>Change [CI]</th><th>Silent</th></tr></thead>
+    <tbody>
+      <tr><td>Wiener</td><td>4</td><td>K = 0.3</td><td>38.6 [34.5, 42.8]</td><td>+3.7 [1.3, 6.3]</td><td>14.3%</td></tr>
+      <tr><td>CLS</td><td>4</td><td>λ = 1</td><td>41.0 [37.0, 44.8]</td><td>+6.1 [3.4, 8.7]</td><td>13.8%</td></tr>
+      <tr><td>RL</td><td>3</td><td>k = 1</td><td>36.8 [33.1, 40.8]</td><td>+2.0 [−0.4, 4.2]</td><td>15.2%</td></tr>
+    </tbody></table></div>
+  <p class="prose-block"><strong>TV denoising control.</strong> TV with a disc kernel gains more, but part of any regularised method's gain is smoothing. Running the same TV with a 1 × 1 delta kernel (pure TV denoising, no deblurring) separates the two:</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Arm</th><th class="l">Choice (captured tune)</th><th>Accuracy [CI]</th><th>vs unrestored</th><th>Disc-TV − this (paired)</th><th>Silent change vs unrestored</th></tr></thead>
+    <tbody>
+      <tr><td>Disc-TV</td><td class="l">R = 4, λ = 0.01, k = 10</td><td>43.3 [39.1, 47.3]</td><td><b>+8.5 [5.4, 11.8]</b></td><td>—</td><td>+0.5 [−4.8, 6.2]</td></tr>
+      <tr><td>Delta-TV (TV denoising)</td><td class="l">λ = 0.03, k = 10</td><td>38.6 [34.0, 43.1]</td><td>+3.7 [0.9, 6.6]</td><td><b>+4.8 [1.8, 7.9]</b></td><td>0.0 [−4.8, 4.3]</td></tr>
+      <tr><td>Delta-TV, parameter best on test (optimistic bound)</td><td class="l">λ = 0.01, k = 10</td><td>40.0 [35.3, 44.3]</td><td>+5.2 [2.7, 7.5]</td><td>+3.3 [0.6, 6.4]</td><td>−3.8 [−8.1, 0.5]</td></tr>
+      <tr><td>Delta-CLS (border kernel)</td><td class="l">λ = 0.3</td><td>38.6 [34.0, 42.5]</td><td>+3.7 [1.7, 5.6]</td><td>+4.8 [1.9, 7.9]</td><td>+1.4 [−2.9, 5.2]</td></tr>
+    </tbody></table></div>
+  <div class="callout prose-block"><p>Disc-TV improves the captured plates by <strong>+8.5 [5.4, 11.8] pts, of which +4.8 [1.8, 7.9] is beyond TV denoising</strong>. About 3.7 of the 8.5 pts are matched by smoothing alone (TV or CLS with a delta kernel). The remaining gain still does not identify a defocus radius: tuning accuracy is flat across R (40.6–43.7%), with the best value at the grid edge. The L0 kernels and the plate border do not help here either: no L0 choice significantly beats doing nothing (best +0.3 [−2.5, 3.1]), and the border estimator finds no blur on 299 of 300 plates because their grey margin was added after capture.</p></div>
+
+  <h3 id="r-gate">Confidence gate and self-tuning</h3>
+  <p class="prose-block">E11: restore only when the estimator's stripe confidence passes a threshold tuned on tuning plates (estimated kernel, all groups). Grid rows are gated − ungated (pts); the captured row is gated − unrestored.</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source</th><th>Factor</th><th>inverse</th><th>Wiener</th><th>CLS</th><th>RL</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic</td><td>×1</td><td><b>+1.6 [0.6, 2.7]</b></td><td>−0.5 [−1.5, 0.6]</td><td>−0.7 [−1.7, 0.5]</td><td>+0.1 [−0.2, 0.4]</td></tr>
+      <tr><td>synthetic</td><td>×2</td><td><b>+3.8 [2.2, 5.6]</b></td><td>+2.7 [1.1, 4.4]</td><td>+2.7 [0.8, 4.6]</td><td>+0.3 [0.0, 0.7]</td></tr>
+      <tr><td>ccpd_base</td><td>×1</td><td>+2.2 [0.5, 4.1]</td><td>+1.2 [0.2, 2.4]</td><td><b>+2.9 [0.8, 5.0]</b></td><td>0.0 [−0.6, 0.7]</td></tr>
+      <tr><td>ccpd_base</td><td>×2</td><td>+3.8 [2.0, 5.7]</td><td>+3.7 [2.1, 5.5]</td><td><b>+3.9 [2.3, 6.0]</b></td><td>+0.2 [−0.3, 0.9]</td></tr>
+      <tr><td>captured, gated − unrestored</td><td></td><td>−24.6 [−28.9, −20.7]</td><td>−23.3 [−27.3, −19.1]</td><td><b>−18.0 [−22.1, −14.4]</b></td><td>−23.9 [−28.0, −20.1]</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">E12: pick, per image, the parameter with the highest OCR confidence (no clean reference). Self-tuned minus accuracy-best (pts); silent rate as self-tuned / accuracy-best.</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Source</th><th class="l">Kernel</th><th>inverse</th><th>Wiener</th><th>CLS</th><th>RL</th><th>Silent: self / accuracy-best</th></tr></thead>
+    <tbody>
+      <tr><td>synthetic ×1</td><td class="l">estimated</td><td>+13.7 [11.6, 15.6]</td><td>+15.2 [13.2, 17.3]</td><td>+16.7 [14.1, 19.3]</td><td>+21.1 [18.8, 23.4]</td><td>10–17% / 7–8%</td></tr>
+      <tr><td>synthetic ×1</td><td class="l">true</td><td>+4.6 [3.5, 5.7]</td><td>+5.4 [4.4, 6.6]</td><td>+8.1 [6.4, 10.0]</td><td>+17.1 [14.8, 19.8]</td><td>4–16% / 1–5%</td></tr>
+      <tr><td>synthetic ×2</td><td class="l">estimated</td><td>+5.8 [4.1, 7.8]</td><td>+10.8 [9.1, 12.8]</td><td>+15.4 [12.9, 17.8]</td><td>+16.0 [13.9, 18.0]</td><td>17–21% / 9–13%</td></tr>
+      <tr><td>synthetic ×2</td><td class="l">true</td><td>+1.5 [0.6, 2.5]</td><td>+3.0 [2.1, 4.0]</td><td>+2.1 [1.4, 3.1]</td><td>+6.5 [4.9, 8.4]</td><td>6–13% / 3–6%</td></tr>
+      <tr><td>ccpd_base ×1</td><td class="l">estimated</td><td>−27.3 [−30.6, −23.9]</td><td>−23.3 [−26.4, −20.2]</td><td>−15.3 [−17.9, −12.7]</td><td>−13.2 [−15.9, −10.4]</td><td>38–50% / 16–21%</td></tr>
+      <tr><td>ccpd_base ×1</td><td class="l">true</td><td>−35.6 [−39.2, −31.5]</td><td>−23.2 [−26.2, −19.8]</td><td>−14.8 [−17.6, −12.2]</td><td>−14.0 [−16.8, −11.0]</td><td>34–48% / 12–17%</td></tr>
+      <tr><td>ccpd_base ×2</td><td class="l">estimated</td><td>−23.5 [−26.3, −20.4]</td><td>−20.6 [−23.4, −17.7]</td><td>−15.2 [−17.9, −12.6]</td><td>−13.7 [−16.6, −10.6]</td><td>38–55% / 18–23%</td></tr>
+      <tr><td>ccpd_base ×2</td><td class="l">true</td><td>−30.7 [−34.4, −27.0]</td><td>−22.3 [−25.4, −19.0]</td><td>−17.5 [−20.1, −14.7]</td><td>−13.6 [−16.3, −11.0]</td><td>36–49% / 15–19%</td></tr>
+      <tr><td>captured, self − unrestored</td><td class="l">estimated</td><td>−26.8 [−31.0, −22.5]</td><td>−21.7 [−26.0, −17.5]</td><td>−25.6 [−30.1, −21.3]</td><td>−16.3 [−20.0, −12.0]</td><td>16–39% / 12.4% unrestored</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">On the grid the gate is a small, safe gain (0–4 pts). Self-tuning works where Tesseract's confidence is trustworthy (synthetic plates, +1.5 to +21.1 pts, at the cost of 2–12 pts more silent failures) and fails badly on CCPD and the captured plates (−13 to −36 pts): the most confident read is often a confident wrong read. Neither makes deployment safe on real plates.</p>
+
+  <h3 id="r-runtime">Runtime</h3>
+  <p class="prose-block">Single process, after one warm-up call, median ms with the interquartile range in brackets (40 test images per factor, motion groups, true kernel; L0 on 10 images).</p>
+  <div class="table-wrap" data-check="summary"><table>
+    <thead><tr><th>Method</th><th class="l">Setting</th><th>×1 (96 × 336)</th><th>×2 (48 × 168)</th></tr></thead>
+    <tbody>
+      <tr><td>Wiener</td><td class="l">K = 0.01</td><td>2.3 [2.0–2.5]</td><td>0.3</td></tr>
+      <tr><td>CLS</td><td class="l">λ = 0.01</td><td>4.7 [4.3–5.0]</td><td>0.4</td></tr>
+      <tr><td>RL</td><td class="l">k = 30</td><td>47 [42–64]</td><td>8.2</td></tr>
+      <tr><td>RL</td><td class="l">k = 100</td><td>137 [136–139]</td><td>26</td></tr>
+      <tr><td>TV</td><td class="l">k = 10</td><td>17 [16.5–18.4]</td><td>3.1</td></tr>
+      <tr><td>TV</td><td class="l">k = 30</td><td>44 [41–47]</td><td>8.6</td></tr>
+      <tr><td>TV</td><td class="l">k = 100</td><td>112 [111–129]</td><td>28</td></tr>
+      <tr><td>Kernel estimator: cepstrum</td><td class="l"></td><td>96 [38–104]</td><td>36</td></tr>
+      <tr><td>Kernel estimator: plate border</td><td class="l"></td><td>349 [284–492]</td><td>89</td></tr>
+      <tr><td>Kernel estimator: L0</td><td class="l"></td><td>2,651 [2,501–3,117]</td><td>861</td></tr>
+    </tbody></table></div>
+  <p class="prose-block">Wiener, CLS, RL, TV and the cepstrum all run at well under a second per plate; L0 does not. One OCR read takes about 165 ms.</p>
+</section>
+
+<!-- 8 ---------------------------------------------------------------- -->
+<section id="limits" aria-labelledby="h-limits">
+  <div class="prose">
+  <h2 id="h-limits">Limitations: what we do not claim</h2>
+  <p>These statements would be tempting summaries of the work; the data do not support them.</p>
+  </div>
+  <ol class="claims">
+    <li><strong>The estimated kernel does not beat the true kernel</strong> on synthetic pure motion at high BSNR. An earlier result suggesting so was a selection artefact; at matched parameters the true kernel is better there (+5.7 to +6.0 pts for the linear filters at 40 dB).</li>
+    <li><strong>One-iteration RL does not reliably improve real plates.</strong> The +5.7 pts came from a 50-plate sample; on the 210 test plates it is +1.8 [−0.4, 4.1], not significant. No motion-kernel method significantly beats doing nothing on captured blur.</li>
+    <li><strong>We cannot say the captured plates are defocused by a particular radius.</strong> Tuning accuracy is flat across R (3–5 pts) and the best R is at the grid edge.</li>
+    <li><strong>No comparison with deep learning.</strong> No learned method was run; the project is classical image processing by design.</li>
+    <li><strong>Related overreach.</strong> PSNR is not a good criterion for choosing a method (it ranks RL wrongly). Restoration reduces silent failures only with the true kernel on synthetic plates. The confidence gate and self-tuning do not make deployment safe on real plates. The multi-worker runtimes in the benchmark are not single-process speeds. ×2 true-kernel results are an approximate oracle, not an exact one.</li>
+    <li><strong>TV does not beat the frozen methods everywhere.</strong> With the estimated kernel on ccpd_base, RL is better (TV − RL = −5.0 [−7.5, −2.8]); TV's large estimated-kernel gain is on synthetic plates, the ideal case for its prior.</li>
+    <li><strong>TV does not identify the defocus of the captured plates</strong>, and it is not significantly better than disc-kernel CLS (+2.4 [−0.1, 5.2]).</li>
+    <li><strong>The L0 text prior does not solve the captured, non-straight blur.</strong> No L0 choice significantly beats doing nothing (best +0.3 [−2.5, 3.1]).</li>
+    <li><strong>A more accurate kernel does not guarantee better OCR.</strong> L0 kernels are closer to the truth on ccpd_base mixed blur (0.86 against 0.60) yet read 10–21 pts worse; the similarity score does not see the stray kernel mass (about 20%).</li>
+    <li><strong>Our L0 implementation is not a reproduction of Pan et al.</strong> It follows the paper's equations, but its parameters, polarity normalisation, kernel pruning and final non-blind step are ours, and it was not compared with the authors' code or numbers.</li>
+    <li><strong>The disc-kernel gain is not all deblurring.</strong> CLS with a 1 × 1 delta kernel (smoothing only) already gains +3.7 [1.7, 5.6] pts on the captured test plates.</li>
+    <li><strong>Blur cannot be measured from the border of our captured plates.</strong> Their grey margin was added after capture, so the border is sharp; finding no blur on 299 of 300 plates says nothing about the real blur.</li>
+    <li><strong>No human-legibility result exists.</strong> A human study is prepared but has not been run; there are no human numbers.</li>
+    <li><strong>The +8.5 pts of disc-TV is not all deblurring.</strong> TV denoising alone gains +3.7 [0.9, 6.6]; only +4.8 [1.8, 7.9] can be credited to the disc kernel, and even that does not identify a radius.</li>
+  </ol>
+</section>
+
+<!-- 9 ---------------------------------------------------------------- -->
+<section id="reproduce" aria-labelledby="h-reproduce">
+  <div class="prose">
+  <h2 id="h-reproduce">Reproduce</h2>
+  <p>Python 3.12 with NumPy, OpenCV, Pillow, matplotlib and pandas; the Tesseract binary (v4 or later) for OCR. SciPy and scikit-image are used only by tests and experiments.</p>
+  </div>
+<pre><code>python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt -r requirements-dev.txt   # .venv/bin/pip elsewhere
+
+python -m pytest -q                                     # full test suite
+python -m license_plate_restoration.degradation --grid  # regenerate the degradation grid
+
+# frozen benchmark and analysis
+python -m experiments.run_ocr_benchmark --out experiments/results/ocr/benchmark_v2 --x2-kernel stored --workers 20
+python -m experiments.analyze_ocr_benchmark --out experiments/results/ocr/benchmark_v2
+
+# later methods (each with --pilot 50 first, and --real-blur for the captured plates)
+python -m experiments.run_tv_benchmark --out experiments/results/ocr/benchmark_v2
+python -m experiments.run_tv_benchmark --out experiments/results/ocr/benchmark_v2 --real-blur --delta-control
+python -m experiments.run_l0_benchmark --out experiments/results/ocr/benchmark_v2
+python -m experiments.run_border_benchmark --out experiments/results/ocr/benchmark_v2
+
+# this page
+python -m experiments.make_site_assets                  # writes site/img/ and site/img/assets.json</code></pre>
+  <div class="table-wrap"><table class="wrap">
+    <thead><tr><th class="l">Path</th><th class="l">Contents</th></tr></thead>
+    <tbody>
+      <tr><td class="l"><code>license_plate_restoration/</code></td><td class="l">renderer, CCPD loader, PSF builder, degradation, PSF estimation, restoration, TV, L0, border PSF, binariser, OCR, scoring</td></tr>
+      <tr><td class="l"><code>experiments/</code></td><td class="l">benchmark runners, analyses, figure and site scripts</td></tr>
+      <tr><td class="l"><code>experiments/results/ocr/benchmark_v2/</code></td><td class="l">final benchmark tables and figures</td></tr>
+      <tr><td class="l"><code>docs/RESULTS_SUMMARY.md</code></td><td class="l">the single source for every number on this page</td></tr>
+      <tr><td class="l"><code>demo/</code></td><td class="l">offline matplotlib demo</td></tr>
+      <tr><td class="l"><code>human_study/</code></td><td class="l">study material (not run)</td></tr>
+      <tr><td class="l"><code>tests/</code></td><td class="l">pytest suite</td></tr>
+      <tr><td class="l"><code>site/</code></td><td class="l">this page</td></tr>
+    </tbody></table></div>
+</section>
+</main>
+
+<footer>
+  <p>Ishit Agarwal · Ashish Beniwal · S. Ujwal<br>CS7.404 Digital Image Processing, Monsoon 2026 · December 2026</p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  /* before / after slider */
+  document.querySelectorAll(".compare").forEach(function (fig) {
+    var pair = fig.querySelector(".pair"), range = fig.querySelector("input[type=range]");
+    if (!pair || !range) return;
+    function set(v) { pair.style.setProperty("--pos", v + "%"); }
+    range.addEventListener("input", function () { set(range.value); });
+    function fromPointer(e) {
+      var r = pair.getBoundingClientRect();
+      var v = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
+      range.value = v; set(v);
+    }
+    var dragging = false;
+    pair.addEventListener("pointerdown", function (e) { dragging = true; pair.setPointerCapture(e.pointerId); fromPointer(e); });
+    pair.addEventListener("pointermove", function (e) { if (dragging) fromPointer(e); });
+    pair.addEventListener("pointerup", function () { dragging = false; });
+    pair.style.touchAction = "pan-y";
+    set(range.value);
+  });
+
+  /* pipeline walkthrough */
+  var stages = document.querySelectorAll(".stage");
+  var nodes = document.querySelectorAll(".pipe-svg .node");
+  function show(n) {
+    stages.forEach(function (s) { s.classList.toggle("shown", s.id === "stage-" + n); });
+    nodes.forEach(function (a) {
+      var on = a.getAttribute("data-stage") === String(n);
+      a.classList.toggle("active", on);
+      a.setAttribute("aria-current", on ? "step" : "false");
+    });
+  }
+  nodes.forEach(function (a) {
+    a.addEventListener("click", function (e) { e.preventDefault(); show(a.getAttribute("data-stage")); });
+  });
+  if (stages.length) show(1);
+
+  /* method tabs */
+  document.querySelectorAll(".tabs").forEach(function (box) {
+    var tabs = Array.prototype.slice.call(box.querySelectorAll("[role=tab]"));
+    function select(t, focus) {
+      tabs.forEach(function (x) {
+        var on = x === t;
+        x.setAttribute("aria-selected", on ? "true" : "false");
+        x.tabIndex = on ? 0 : -1;
+        document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+      });
+      if (focus) t.focus();
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { select(t, false); });
+      t.addEventListener("keydown", function (e) {
+        var j = null;
+        if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+        if (e.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
+        if (e.key === "Home") j = 0;
+        if (e.key === "End") j = tabs.length - 1;
+        if (j !== null) { e.preventDefault(); select(tabs[j], true); }
+      });
+    });
+    if (tabs.length) select(tabs[0], false);
+  });
+
+  /* highlight the current section in the nav */
+  if ("IntersectionObserver" in window) {
+    var links = {};
+    document.querySelectorAll(".topnav a[href^='#']").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting && links[en.target.id]) {
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute("aria-current"); });
+          links[en.target.id].setAttribute("aria-current", "true");
+        }
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    document.querySelectorAll("main > section[id]").forEach(function (s) { io.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>
