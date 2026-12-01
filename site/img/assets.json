@@ -1,0 +1,333 @@
+{
+  "silent": {
+    "plate_id": "ccpd_blur_0005",
+    "truth": "AFT775",
+    "radius": 4.0,
+    "lambda": 1.0,
+    "unrestored": {
+      "read": "RSTTTS",
+      "c": 0.0,
+      "outcome": "honest",
+      "char_acc": 0.1667
+    },
+    "restored": {
+      "read": "RLT1TS",
+      "c": 87.8,
+      "outcome": "silent",
+      "char_acc": 0.1667
+    }
+  },
+  "rectification": {
+    "plate_id": "ccpd_blur_0005",
+    "file": "0239-6_10-233&471_441&567-441&567_238&543_233&471_436&495-0_0_5_17_31_31_29-118-3.jpg",
+    "text": "AFT775",
+    "corners": [
+      [
+        441.0,
+        567.0
+      ],
+      [
+        238.0,
+        543.0
+      ],
+      [
+        233.0,
+        471.0
+      ],
+      [
+        436.0,
+        495.0
+      ]
+    ]
+  },
+  "datasets": {
+    "synthetic": [
+      "synthetic_0000",
+      "synthetic_0001",
+      "synthetic_0002"
+    ],
+    "ccpd_base": [
+      "ccpd_base_0002",
+      "ccpd_base_0003",
+      "ccpd_base_0004"
+    ],
+    "captured": [
+      "ccpd_blur_0001",
+      "ccpd_blur_0002",
+      "ccpd_blur_0003"
+    ]
+  },
+  "degradation": {
+    "plate_id": "synthetic_0000",
+    "truth": "CH 63 NG 3078",
+    "half_length": 8,
+    "smear_px": 17,
+    "angle": 30.0,
+    "defocus_radius": 2,
+    "factor": 2,
+    "bsnr_db": 25.0,
+    "noise_seed": 0
+  },
+  "grid": {
+    "groups": [
+      {
+        "group": "pure motion",
+        "key": "synthetic_0016_a3991c2122",
+        "plate_id": "synthetic_0016",
+        "half_length": 7,
+        "angle": 175.1,
+        "defocus_radius": 0,
+        "bsnr_db": 30.0,
+        "factor": 1
+      },
+      {
+        "group": "mixed",
+        "key": "synthetic_0000_36052e7b44",
+        "plate_id": "synthetic_0000",
+        "half_length": 18,
+        "angle": 48.6,
+        "defocus_radius": 3,
+        "bsnr_db": 30.0,
+        "factor": 1
+      },
+      {
+        "group": "pure defocus",
+        "key": "synthetic_0071_70fd621ab5",
+        "plate_id": "synthetic_0071",
+        "half_length": 0,
+        "angle": 136.9,
+        "defocus_radius": 4,
+        "bsnr_db": 30.0,
+        "factor": 1
+      },
+      {
+        "group": "none",
+        "key": "synthetic_0298_8b53038f01",
+        "plate_id": "synthetic_0298",
+        "half_length": 0,
+        "angle": 135.4,
+        "defocus_radius": 0,
+        "bsnr_db": 30.0,
+        "factor": 1
+      }
+    ],
+    "variants": [
+      {
+        "key": "synthetic_0016_9470ace6b7",
+        "bsnr_db": 40.0,
+        "factor": 1
+      },
+      {
+        "key": "synthetic_0016_eaa27b3aee",
+        "bsnr_db": 20.0,
+        "factor": 1
+      },
+      {
+        "key": "synthetic_0016_c26fe8b43e",
+        "bsnr_db": 30.0,
+        "factor": 2
+      }
+    ]
+  },
+  "tab": {
+    "key": "synthetic_0089_af6ba3c9a9",
+    "plate_id": "synthetic_0089",
+    "truth": "AS12BF8688",
+    "half_length": 17,
+    "smear_px": 35,
+    "angle": 35.9,
+    "bsnr_db": 30.0,
+    "factor": 1,
+    "band": "33-43",
+    "kernel": "true (stored)",
+    "panels": {
+      "degraded": {
+        "psnr": 10.23,
+        "read": "CC",
+        "c": 0.0,
+        "outcome": "honest",
+        "char_acc": 0.0
+      },
+      "inverse": {
+        "read": "AS12BF8688",
+        "c": 99.3,
+        "outcome": "correct",
+        "char_acc": 1.0,
+        "param": "eps = 0.1",
+        "param_value": 0.1,
+        "psnr": 18.08,
+        "frozen_read": "AS12BF8688",
+        "frozen_c": 99.3,
+        "frozen_outcome": "correct",
+        "frozen_psnr": 18.08,
+        "matches_frozen": true
+      },
+      "wiener": {
+        "read": "AS12BF8683",
+        "c": 95.6,
+        "outcome": "silent",
+        "char_acc": 0.9,
+        "param": "K = 0.001",
+        "param_value": 0.001,
+        "psnr": 18.66,
+        "frozen_read": "AS12BF8683",
+        "frozen_c": 95.6,
+        "frozen_outcome": "silent",
+        "frozen_psnr": 18.66,
+        "matches_frozen": true
+      },
+      "cls": {
+        "read": "AS12BF8688",
+        "c": 99.5,
+        "outcome": "correct",
+        "char_acc": 1.0,
+        "param": "lambda = 0.001",
+        "param_value": 0.001,
+        "psnr": 19.63,
+        "frozen_read": "AS12BF8688",
+        "frozen_c": 99.5,
+        "frozen_outcome": "correct",
+        "frozen_psnr": 19.63,
+        "matches_frozen": true
+      },
+      "rl": {
+        "read": "",
+        "c": 0.0,
+        "outcome": "honest",
+        "char_acc": 0.0,
+        "param": "k = 500",
+        "param_value": 500.0,
+        "psnr": 16.73,
+        "frozen_read": "",
+        "frozen_c": 0.0,
+        "frozen_outcome": "honest",
+        "frozen_psnr": 16.73,
+        "matches_frozen": true
+      },
+      "tv": {
+        "read": "AS12BF8688",
+        "c": 99.5,
+        "outcome": "correct",
+        "char_acc": 1.0,
+        "param": "lambda = 0.0003, k = 100",
+        "param_value": 10001.0,
+        "psnr": 26.76,
+        "frozen_read": "AS12BF8688",
+        "frozen_c": 99.5,
+        "frozen_outcome": "correct",
+        "frozen_psnr": 26.76,
+        "matches_frozen": true
+      },
+      "unsharp": {
+        "read": "Y00Y",
+        "c": 0.0,
+        "outcome": "honest",
+        "char_acc": 0.0,
+        "param": "alpha = 0.5, sigma = 1",
+        "param_value": 10.5,
+        "psnr": 10.23,
+        "frozen_read": "Y00Y",
+        "frozen_c": 0.0,
+        "frozen_outcome": "honest",
+        "frozen_psnr": 10.23,
+        "matches_frozen": true
+      }
+    }
+  },
+  "kernels": {
+    "key": "synthetic_0089_af6ba3c9a9",
+    "true_half_length": 17,
+    "true_angle": 35.9,
+    "cepstrum": {
+      "half_length": 17,
+      "angle": 36.0,
+      "dip_lag": 34,
+      "confidence": 2.78
+    },
+    "border": {
+      "kind": "motion",
+      "half_length": 17,
+      "angle": 37.0,
+      "radius": 0.0
+    },
+    "l0_size": 47,
+    "disc_radius": 2.0,
+    "similarity_to_true": {
+      "cepstrum": 0.999,
+      "l0": 0.921,
+      "border": 0.952,
+      "disc": 0.26
+    }
+  },
+  "binarisation": {
+    "input": "TV output of the restoration example",
+    "morphology": "opening then closing, 3 x 3 square",
+    "boxes": 10
+  },
+  "facts": {
+    "plates": {
+      "synthetic": 600,
+      "ccpd_base": 400,
+      "captured": 300
+    },
+    "splits": {
+      "ccpd_base": {
+        "test": 280,
+        "tune": 120
+      },
+      "ccpd_blur": {
+        "test": 35,
+        "tune": 15
+      },
+      "synthetic": {
+        "test": 420,
+        "tune": 180
+      }
+    },
+    "captured_split": {
+      "test": 210,
+      "tune": 90
+    },
+    "grid_images": 8400,
+    "grid_plates": 1050,
+    "half_length_range": [
+      0,
+      21
+    ],
+    "defocus_radius_range": [
+      0,
+      5
+    ],
+    "angle_range": [
+      0.0,
+      180.0
+    ],
+    "bsnr_levels": [
+      40.0,
+      30.0,
+      25.0,
+      20.0
+    ],
+    "factors": [
+      1,
+      2
+    ],
+    "silent_tau": 70.0,
+    "plate_size_x1": [
+      96,
+      336
+    ]
+  },
+  "figures": {
+    "fig_e1_wiener.png": "experiments/results/ocr/benchmark_v2/analysis/figures/e1_wiener_synthetic_x1.png",
+    "fig_e4_gap.png": "experiments/results/ocr/benchmark_v2/analysis/figures/e4_oracle_blind_gap.png",
+    "fig_e5_synthetic.png": "experiments/results/ocr/benchmark_v2/e5/e5_wrong_kernel_synthetic.png",
+    "fig_e6_outcomes_synthetic.png": "experiments/results/ocr/benchmark_v2/analysis/figures/e6_outcomes_synthetic.png",
+    "fig_e6_reliability.png": "experiments/results/ocr/benchmark_v2/analysis/figures/e6_reliability_synthetic.png",
+    "fig_e9_heatmap.png": "experiments/results/ocr/benchmark_v2/analysis/figures/e9_blur_noise_heatmap.png",
+    "fig_tv_lambda.png": "experiments/results/ocr/benchmark_v2/tv/analysis/figures/tv_accuracy_vs_lambda_synthetic_x1.png",
+    "fig_tv_ringing.png": "experiments/results/ocr/benchmark_v2/tv/analysis/figures/tv_ringing_example.png",
+    "fig_l0_similarity.png": "experiments/results/ocr/benchmark_v2/l0/analysis/figures/l0_kernel_similarity.png",
+    "fig_border_similarity.png": "experiments/results/ocr/benchmark_v2/border/analysis/figures/border_kernel_similarity.png"
+  }
+}
