@@ -1,0 +1,18 @@
+[
+  {
+    "rows_run": 50,
+    "records_run": 1050,
+    "wall_s": 25.6,
+    "workers": 20,
+    "pilot": 50,
+    "finished": "2026-12-01T11:49:29"
+  },
+  {
+    "rows_run": 250,
+    "records_run": 5250,
+    "wall_s": 95.6,
+    "workers": 20,
+    "pilot": null,
+    "finished": "2026-12-01T11:51:13"
+  }
+]

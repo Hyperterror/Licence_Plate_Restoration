@@ -11,6 +11,10 @@ columns, so the Phase 6 analysis code can read them next to the frozen ones:
   are: the blind motion estimate (``psf_mode = "blind"``) and a disc kernel of
   radius R in {1, 1.5, 2, 3, 4} (``psf_mode = "disk<R>"``, as in
   ``run_disk_check``).
+* ``tv/results_tv_real_delta.csv`` (``--real-blur --delta-control``) -- the
+  same 300 captured plates with a 1 x 1 delta kernel (``psf_mode = "delta"``):
+  pure TV denoising with no deblurring, the smoothing control for the
+  disc-kernel result.
 
 Parameters: lambda in ``TV_LAMBDAS`` x iterations in ``TV_ITERATIONS``;
 ``param_value = encode_tv(lambda, iterations)`` = iterations * 100 + index of
@@ -23,6 +27,7 @@ Checkpointing is per record as in ``run_ocr_benchmark``.
     python -m experiments.run_tv_benchmark --out experiments/results/ocr/benchmark_v2 --pilot 50
     python -m experiments.run_tv_benchmark --out experiments/results/ocr/benchmark_v2
     python -m experiments.run_tv_benchmark --out experiments/results/ocr/benchmark_v2 --real-blur
+    python -m experiments.run_tv_benchmark --out experiments/results/ocr/benchmark_v2 --real-blur --delta-control
 """
 
 from __future__ import annotations
@@ -62,6 +67,8 @@ def tv_codes() -> list[float]:
 
 
 def modes_for(row: dict) -> list[str]:
+    if row.get("_modes"):
+        return str(row["_modes"]).split("|")
     if row["source"] == "ccpd_blur_real":
         return ["blind", *[f"disk{r:g}" for r in DISK_RADII]]
     if row["source"] == "ccpd_blur":
@@ -99,6 +106,8 @@ def process_row(row: dict) -> list[dict]:
                 "stored" if factor == 1 else "x2_stored")
         elif mode == "blind":
             psf, version = est.psf, "estimated"
+        elif mode == "delta":
+            psf, version = np.ones((1, 1)), "delta"
         else:
             psf, version = make_defocus_psf(float(mode[4:])), "disk"
         for lam in TV_LAMBDAS:
@@ -141,6 +150,8 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=20)
     parser.add_argument("--real-blur", action="store_true")
     parser.add_argument("--estimate-only", action="store_true")
+    parser.add_argument("--delta-control", action="store_true",
+                        help="with --real-blur: 1x1 delta kernel only (TV denoising control)")
     args = parser.parse_args()
     out = args.out if args.out.is_absolute() else ROOT / args.out
     tvdir = out / "tv"
@@ -149,7 +160,10 @@ def main() -> None:
     splits = load_splits()
     if args.real_blur:
         log = B.real_blur_rows(splits)
-        results = tvdir / "results_tv_real.csv"
+        results = tvdir / ("results_tv_real_delta.csv" if args.delta_control
+                           else "results_tv_real.csv")
+        if args.delta_control:
+            log = log.assign(_modes="delta")
     else:
         log = pd.read_csv(B.DEGRADED / "degraded.csv").merge(splits, on="plate_id")
         results = tvdir / "results_tv.csv"
@@ -158,7 +172,8 @@ def main() -> None:
             log.plate_id)[:args.pilot]
         log = log[log.plate_id.isin(keep)]
         pd.Series(sorted(set(log.plate_id)), name="plate_id").to_csv(
-            tvdir / ("pilot_plates_real.csv" if args.real_blur else "pilot_plates.csv"),
+            tvdir / (("pilot_plates_real_delta.csv" if args.delta_control else
+                      "pilot_plates_real.csv") if args.real_blur else "pilot_plates.csv"),
             index=False)
 
     done = B.done_tasks(results)
@@ -187,7 +202,8 @@ def main() -> None:
                     el = time.perf_counter() - start
                     print(f"  {i + 1}/{len(rows)} rows, {el:.0f} s", flush=True)
     wall = time.perf_counter() - start
-    info = tvdir / ("run_info_tv_real.json" if args.real_blur else "run_info_tv.json")
+    info = tvdir / (("run_info_tv_real_delta.json" if args.delta_control else
+                     "run_info_tv_real.json") if args.real_blur else "run_info_tv.json")
     runs = json.loads(info.read_text()) if info.exists() else []
     runs.append({"rows_run": len(rows), "records_run": n_tasks, "wall_s": round(wall, 1),
                  "workers": args.workers, "pilot": args.pilot,
